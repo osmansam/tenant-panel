@@ -1,5 +1,7 @@
 export type ManagementPermission =
   | "project.config.read"
+  | "project.domains.read"
+  | "project.domains.manage"
   | "project.schema.write"
   | "project.schema.delete"
   | "project.cache.reset"
@@ -40,6 +42,8 @@ const permissionRoles: Record<ManagementPermission, readonly string[]> = {
   "project.members.read": ["project_admin"],
   "project.members.manage": ["project_admin"],
   "project.config.read": ["project_admin", "project_developer", "project_editor", "project_viewer", "project_support"],
+  "project.domains.read": ["project_admin", "project_developer", "project_editor", "project_viewer", "project_support"],
+  "project.domains.manage": ["project_admin"],
   "project.schema.write": ["project_admin", "project_developer"],
   "project.schema.delete": ["project_admin"],
   "project.cache.reset": ["project_admin"],

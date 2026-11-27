@@ -53,6 +53,7 @@ export const Sidebar = () => {
   // Filter routes based on current context (tenant vs project)
   const getVisibleRoutes = () => {
     return routes.filter((route) => {
+      if (route.path === "/domains") return isInProject && hasManagementPermission(user?.roles, "project.domains.read");
       if (route.path === "/members") return isInProject && hasManagementPermission(user?.roles,"project.members.read");
       if (route.path === "/settings") return hasManagementPermission(user?.roles, isInProject ? "project.branding.read" : "tenant.branding.read");
       if (route.path === "/integrations") {

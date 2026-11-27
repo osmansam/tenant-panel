@@ -102,12 +102,20 @@ describe("Sidebar", () => {
     state.tenantLogout.mockResolvedValue(undefined);
   });
 
+  it.each(['project_admin', 'project_developer', 'project_editor', 'project_viewer', 'project_support'])('shows native Domains navigation to %s in project context', role => {
+    state.user.roles = [role]; state.user.roleScope = 'project'; state.user.projectId = 'p'; state.isInProject = true;
+    state.project = { id: 'p', name: 'Project', slug: 'project' };
+    render(<Sidebar />);
+    expect(screen.getByRole('button', { name: 'Domains' })).toBeInTheDocument();
+  });
+
   it("shows tenant routes and hides project or unauthorized routes", () => {
     render(<Sidebar />);
 
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Projects" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Domains" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Collections" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pages" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Localization" })).not.toBeInTheDocument();

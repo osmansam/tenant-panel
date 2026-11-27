@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import ProjectDomainsPage from './ProjectDomainsPage';
+const state = vi.hoisted(() => ({ user: { id: 'u', email: 'u@example.test', tenantId: 't', projectId: 'p', tenantSlug: 'tenant', projectSlug: 'project', roleScope: 'project', roles: ['project_admin'] }, get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
+vi.mock('../context/User.context', () => ({ useUserContext: () => ({ user: state.user }) }));
+vi.mock('../hooks/useCurrentProject', () => ({ useCurrentProject: () => ({ isInProject: true, currentProject: { id: state.user.projectId, slug: state.user.projectSlug, name: 'My project' } }) }));
+vi.mock('../utils/api/axiosClient', () => ({ axiosClient: { get: state.get, post: state.post, delete: state.remove } }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (s: string) => s }) }));
+const observation = (status = 'pending') => ({ status, checkedAt: '2026-11-26T12:00:00Z' });
+const domain = { id: 'd', tenantId: 't', projectId: 'p', hostname: 'example.com', status: 'pending', operationState: 'queued', isPrimary: false, version: 1, ownershipStatus: observation(), providerOwnershipStatus: observation(), dnsStatus: observation(), tlsStatus: observation(), routingStatus: observation(), challenge: { type: 'TXT', name: '_autotable-verification.example.com', value: 'fresh-proof' }, dnsRecords: [{ type: 'A', name: 'example.com', value: '192.0.2.1' }], autoCheckCount: 1, autoCheckDeadline: '2026-11-29T12:00:00Z', reservationExpiresAt: '2026-11-29T12:00:00Z', nextCheckAt: '2026-11-26T12:01:00Z' };
+let currentDomain = domain;
+beforeEach(() => {
+  state.user = { ...state.user, projectId: 'p', roles: ['project_admin'] };
+  localStorage.clear(); localStorage.setItem('user', JSON.stringify(state.user));
+  currentDomain = domain;
+  state.get.mockReset().mockImplementation(async () => ({ data: { data: { items: [currentDomain], total: 1, page: 1, limit: 100, allowance: { projectLimit: 10, tenantLimit: 100 }, platformHostname: 'project.platform.com' } } }));
+  state.post.mockReset().mockResolvedValue({ status: 202, data: { data: domain } });
+});
+function view(path = '/domains') { return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MemoryRouter initialEntries={[path]}><ProjectDomainsPage /></MemoryRouter></QueryClientProvider>; }
+it.each(['project_developer', 'project_editor', 'project_viewer', 'project_support'])('shows DNS and readiness read-only for %s', async role => {
+  state.user.roles = [role]; localStorage.setItem('user', JSON.stringify(state.user));
+  render(view());
+  expect(await screen.findByRole('heading', { name: 'example.com' })).toBeInTheDocument();
+  expect(screen.getByText('fresh-proof')).toBeInTheDocument();
+  expect(screen.getByText('TLS')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add domain' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Check DNS/ })).not.toBeInTheDocument();
+});
+it('shows allowance, automatic checking and keeps accepted requests queued until polling confirms readiness', async () => {
+  render(view()); await screen.findByRole('heading', { name: 'example.com' });
+  expect(screen.getByText(/1 of 10/)).toBeInTheDocument();
+  expect(screen.getByText(/Automatic checks continue/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Domain hostname'), { target: { value: 'other.example.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add domain' }));
+  expect(await screen.findByRole('status')).toHaveTextContent(/queued/i);
+  expect(screen.queryByText('Active')).not.toBeInTheDocument();
+});
+it('explains quarantine and paused verification separately from TLS readiness', async () => {
+  currentDomain = { ...domain, operationState: 'quarantined' }; render(view());
+  expect(await screen.findByText(/support reconciliation/i)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Check DNS/ })).not.toBeInTheDocument();
+});
+it('shows Retry-After without submitting another operation', async () => {
+  state.post.mockRejectedValue({ response: { status: 429, headers: { 'retry-after': '60' }, data: { message: 'Please wait' } } });
+  render(view()); await screen.findByRole('heading', { name: 'example.com' });
+  fireEvent.click(screen.getByRole('button', { name: /Check DNS/ }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/60 seconds/);
+  await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
+});
+it('requires selecting the linked project before displaying another project’s domains', () => {
+  render(view('/domains?tenantId=t&projectId=other'));
+  expect(screen.getByRole('alert')).toHaveTextContent(/Select the linked project/);
+  expect(state.get).not.toHaveBeenCalled();
+});
+it('shows the original reservation deadline when automatic verification is paused', async () => {
+  currentDomain = { ...domain, operationState: 'idle', nextCheckAt: '' };
+  render(view());
+  expect(await screen.findByText(/Automatic verification is paused/)).toBeInTheDocument();
+  expect(screen.getByText(/Reservation expires/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Check DNS/ })).toBeEnabled();
+});
+it('never displays a delayed old-project response in a new project', async () => {
+  let finish!: (result: unknown) => void;
+  state.get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const tree = () => <QueryClientProvider client={client}><MemoryRouter><ProjectDomainsPage /></MemoryRouter></QueryClientProvider>;
+  const mounted = render(tree());
+  await waitFor(() => expect(state.get).toHaveBeenCalledTimes(1));
+  state.user = { ...state.user, projectId: 'other-p' };
+  localStorage.setItem('user', JSON.stringify(state.user));
+  window.dispatchEvent(new Event('management-context-updated'));
+  currentDomain = { ...domain, projectId: 'other-p', hostname: 'other.example.com' };
+  mounted.rerender(tree());
+  await screen.findByRole('heading', { name: 'other.example.com' });
+  finish({ data: { data: { items: [domain], total: 1, page: 1, limit: 100, allowance: { projectLimit: 10, tenantLimit: 100 } } } });
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'example.com' })).not.toBeInTheDocument());
+});
