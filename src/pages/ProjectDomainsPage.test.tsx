@@ -18,6 +18,7 @@ beforeEach(() => {
   currentDomain = domain;
   state.get.mockReset().mockImplementation(async () => ({ data: { data: { items: [currentDomain], total: 1, page: 1, limit: 100, allowance: { projectLimit: 10, tenantLimit: 100 }, platformHostname: 'project.platform.com' } } }));
   state.post.mockReset().mockResolvedValue({ status: 202, data: { data: domain } });
+  state.remove.mockReset().mockResolvedValue({ status: 202, data: { data: domain } });
 });
 function view(path = '/domains') { return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MemoryRouter initialEntries={[path]}><ProjectDomainsPage /></MemoryRouter></QueryClientProvider>; }
 it.each(['project_developer', 'project_editor', 'project_viewer', 'project_support'])('shows DNS and readiness read-only for %s', async role => {
@@ -77,4 +78,15 @@ it('never displays a delayed old-project response in a new project', async () =>
   await screen.findByRole('heading', { name: 'other.example.com' });
   finish({ data: { data: { items: [domain], total: 1, page: 1, limit: 100, allowance: { projectLimit: 10, tenantLimit: 100 } } } });
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'example.com' })).not.toBeInTheDocument());
+});
+
+it('returns to the remaining page when completed removal empties the final page',async()=>{
+ let removed=false;
+ const first={...domain,id:'first',hostname:'first.example.com',status:'active',operationState:'idle'};
+ const last={...domain,id:'last',hostname:'last.example.com',status:'active',operationState:'idle'};
+ state.get.mockImplementation(async(_url,config)=>({data:{data:{items:config.params.page===1?[first]:removed?[]:[last],total:removed?100:101,page:config.params.page,limit:100,allowance:{projectLimit:200,tenantLimit:1000}}}}));
+ state.remove.mockImplementation(async()=>{removed=true;return {status:202,data:{data:{...last,status:'removing',operationState:'queued'}}};});
+ render(view());await screen.findByRole('heading',{name:first.hostname});fireEvent.click(screen.getByRole('button',{name:'Next'}));
+ await screen.findByRole('heading',{name:last.hostname});fireEvent.click(screen.getByRole('button',{name:'Remove'}));fireEvent.click(await screen.findByRole('button',{name:'Confirm removal'}));
+ expect(await screen.findByRole('heading',{name:first.hostname})).toBeInTheDocument();expect(screen.queryByText('No custom domains yet')).not.toBeInTheDocument();
 });

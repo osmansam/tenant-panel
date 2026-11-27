@@ -42,6 +42,10 @@ function DomainWorkspace({ scope, name, canManage }: { scope: DomainScope; name:
     } catch (e) { if (alive.current) setError(domainErrorMessage(e)); }
   }
   const data = query.data;
+  const total = data?.total, limit = data?.limit;
+  useEffect(() => {
+    if (total !== undefined && limit && limit > 0) setPage(current => Math.min(current, Math.max(1, Math.ceil(total / limit))));
+  }, [total, limit]);
   return <PageShell width='wide'>
     <PageHeader title='Domains' description={`Website addresses for ${name}.`} actions={<Button variant='outline' disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh</Button>} />
     {!canManage && <p className='mt-5 text-sm text-ui-muted'>Read-only access. A Project Admin can add, verify, or remove domains.</p>}
