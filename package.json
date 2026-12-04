@@ -30,7 +30,7 @@
     "test:server": "node --test server/*.test.mjs",
     "test:performance-gate": "node --test scripts/performance-results.test.mjs",
     "verify:live": "node scripts/verify-live-headers.mjs",
-    "test:deployment": "node --test scripts/verify-live-headers.test.mjs scripts/secret-scan-range.test.mjs"
+    "test:deployment": "node --test scripts/verify-live-headers.test.mjs scripts/secret-scan-range.test.mjs scripts/native-build-dependencies.test.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -110,7 +110,9 @@
   "resolutions": {
     "glob": "^11.0.0",
     "@modelcontextprotocol/server": "2.4.0",
-    "tinypool": "2.2.0"
+    "tinypool": "2.2.0",
+    "node-gyp/tar": "^8.1.2",
+    "node-gyp@npm:latest": "patch:node-gyp@npm%3A12.1.0#~/.yarn/patches/node-gyp-npm-12.1.0-0690767ce9.patch"
   },
   "engines": {
     "node": ">=22.22.0 <23"
