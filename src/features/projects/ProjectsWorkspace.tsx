@@ -33,6 +33,8 @@ import {
   useUpdateProjectTemplate,
 } from "../../utils/api/project";
 
+const DEFAULT_RUNTIME_APP_URL = "https://panel.autoapi.org";
+
 export const ProjectsWorkspace: React.FC = () => {
   const { t } = useTranslation();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -145,7 +147,8 @@ export const ProjectsWorkspace: React.FC = () => {
       toast.error(t("Tenant information not found"));
       return;
     }
-    const runtimeUrl = new URL(import.meta.env.VITE_RUNTIME_APP_URL || window.location.origin);
+    const configuredRuntimeUrl = import.meta.env.VITE_RUNTIME_APP_URL?.trim();
+    const runtimeUrl = new URL(configuredRuntimeUrl || DEFAULT_RUNTIME_APP_URL);
     runtimeUrl.pathname = `${runtimeUrl.pathname.replace(/\/$/, "")}/t/${encodeURIComponent(currentTenant.slug)}/p/${encodeURIComponent(projectSlug)}/login`;
     runtimeUrl.search = "";
     runtimeUrl.hash = "";

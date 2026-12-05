@@ -46,6 +46,8 @@ describe("management refresh identity selection", () => {
     ["/api/v1/tenant/auth/me", "/tenant/auth/refresh"],
     ["/tenant/projects", "/tenant/auth/refresh"],
     ["/acme/shop/container", "/acme/shop/tenant-auth/refresh"],
+    ["/acme/shop/domains", "/acme/shop/tenant-auth/refresh"],
+    ["/tenant/shop/domains/d/verify", "/tenant/shop/tenant-auth/refresh"],
     ["/acme/shop/tenant-auth/refresh", null],
     ["/acme/shop/auth/login", null],
     ["/acme/shop/auth/session", null],

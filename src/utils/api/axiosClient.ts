@@ -119,6 +119,7 @@ export function selectManagementRefreshPath(requestUrl?: string): string | null 
   // sessions. Return those errors to their forms without attempting refresh.
   if (segments[0] === "tenant" && segments[1] === "auth" &&
       !["session", "me", "switch-project", "switch-tenant"].includes(segments[2])) return null;
+  if (segments.length >= 3 && segments[2] === "domains") return `/${encodeURIComponent(segments[0])}/${encodeURIComponent(segments[1])}/tenant-auth/refresh`;
   if (segments[0] === "tenant") return "/tenant/auth/refresh";
   if (segments.length >= 4 && segments[2] === "tenant-auth" && !["refresh", "logout"].includes(segments[3])) return `/${encodeURIComponent(segments[0])}/${encodeURIComponent(segments[1])}/tenant-auth/refresh`;
   if (segments.length >= 3 && segments[2] !== "auth" && segments[2] !== "tenant-auth") {

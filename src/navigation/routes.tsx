@@ -19,6 +19,7 @@ const PagesPage = lazy(() => import("../pages/PagesPage"));
 const ExternalAPIsPage = lazy(() => import("../pages/ExternalAPIsPage"));
 const IntegrationsPage = lazy(() => import("../pages/IntegrationsPage"));
 const LocalizationPage = lazy(() => import("../pages/LocalizationPage"));
+const ProjectDomainsPage = lazy(() => import("../pages/ProjectDomainsPage"));
 const TenantBrandingPage = lazy(() => import("../pages/TenantBrandingPage"));
 const GoogleCallbackHandler = lazy(() => import("../components/auth/GoogleCallbackHandler").then((module) => ({ default: module.GoogleCallbackHandler })));
 import { PrivateRoutes } from "./PrivateRoutes";
@@ -74,6 +75,7 @@ const RouterContainer = () => {
           element={<Navigate to={ProtectedRoutes.Collections} replace />}
         />
         <Route path={ProtectedRoutes.Localization} element={<LocalizationPage />} />
+        <Route path={ProtectedRoutes.Domains} element={<ProjectDomainsPage />} />
         <Route
           path={ProtectedRoutes.Integrations}
           element={<IntegrationsPage />}

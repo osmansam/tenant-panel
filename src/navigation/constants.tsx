@@ -19,6 +19,7 @@ export enum Routes {
   Pages = "/pages",
   VisualComponents = "/pages/visual-builder",
   Localization = "/localization",
+  Domains = "/domains",
   Integrations = "/integrations",
   ExternalAPIs = "/external-apis",
   Settings = "/settings",
@@ -105,6 +106,7 @@ export const systemRoutes: RouteConfig[] = [
     icon: "MdVpnKey",
     requiredRoles: ["project_admin", "project_developer", "tenant_owner", "tenant_admin"],
   },
+  { name: "Domains", path: Routes.Domains, isOnSidebar: true, icon: "MdLink", requiredRoles: ["project_admin", "project_developer", "project_editor", "project_viewer", "project_support"] },
   {
     name: "External APIs",
     path: Routes.ExternalAPIs,
