@@ -4885,12 +4885,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-react-refresh@npm:^0.5.8":
-  version: 0.5.8
-  resolution: "eslint-plugin-react-refresh@npm:0.5.8"
+"eslint-plugin-react-refresh@npm:^0.4.7":
+  version: 0.4.26
+  resolution: "eslint-plugin-react-refresh@npm:0.4.26"
   peerDependencies:
-    eslint: ^9 || ^10
-  checksum: 10c0/bd731e0903b600a16608a9a8ecdbed0e7045f982551defdc275678ba9f8b989c76b155e4ad188c02b6536407f0cfc7c5e170250d7cfaca312056acb8c423a3c7
+    eslint: ">=8.40"
+  checksum: 10c0/11c2b25b7a7025e621b02970c4cf3815b0b77486027df9f8bb731cc52972156804fd163b0f99404b33e36a3c60cd1a1be8199ba64c66b5276da3173bbb5ab6e7
   languageName: node
   linkType: hard
 
@@ -9560,7 +9560,7 @@ __metadata:
     eslint: "npm:^8.57.0"
     eslint-plugin-jsx-a11y: "npm:^6.10.2"
     eslint-plugin-react-hooks: "npm:^4.6.2"
-    eslint-plugin-react-refresh: "npm:^0.5.8"
+    eslint-plugin-react-refresh: "npm:^0.4.7"
     globals: "npm:^15.15.0"
     gsap: "npm:^3.15.0"
     i18next: "npm:^23.11.5"
