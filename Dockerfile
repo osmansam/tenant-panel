@@ -2,6 +2,7 @@ FROM node:22.22.0-alpine AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn/patches/ .yarn/patches/
 RUN yarn install --immutable
 COPY . .
 ARG APP_RELEASE

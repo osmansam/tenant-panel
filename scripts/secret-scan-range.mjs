@@ -32,6 +32,25 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       } catch { /* An unavailable baseline falls back to a complete history scan. */ }
     }
   }
-  const range = secretScanRange(process.env.GITHUB_EVENT_NAME, event, newBranchBase);
-  if (range) execFileSync('gitleaks', ['git', '--redact', '--verbose', `--log-opts=${range}`], { stdio: 'inherit' });
+  let range = secretScanRange(process.env.GITHUB_EVENT_NAME, event, newBranchBase);
+  if (range) {
+    const revisions = range.split('..');
+    const head = revisions.at(-1);
+    const available = sha => {
+      try {
+        execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { stdio: 'ignore' });
+        return true;
+      } catch { return false; }
+    };
+    if (!available(head)) throw new Error('Secret scan head commit is unavailable');
+    if (revisions.length === 2 && !available(revisions[0])) {
+      // Dependabot can replace history, making the push's old SHA unreachable.
+      // Scan every reachable commit, including secrets removed before the tip.
+      process.stderr.write('Secret scan baseline unavailable; scanning full reachable head history.\n');
+      range = head;
+    }
+    // Include changes introduced only by merge conflict resolution, which git
+    // otherwise omits from the patches supplied to gitleaks.
+    execFileSync('gitleaks', ['git', '--redact', '--verbose', `--log-opts=--diff-merges=separate ${range}`], { stdio: 'inherit' });
+  }
 }
