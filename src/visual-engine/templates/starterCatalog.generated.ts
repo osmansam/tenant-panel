@@ -104,7 +104,7 @@ export const starterModules: (() => Promise<Record<string, unknown>>)[] = [
 
 export const starterEntries = [
   {
-    "id": "react-bits-showcase",
+    "id": "hero-react-bits-showcase",
     "name": "React Bits background lab",
     "source": 3,
     "exportName": "BACKGROUND_TEMPLATE_STARTERS",

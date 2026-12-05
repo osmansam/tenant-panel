@@ -157,13 +157,13 @@ describe("ProjectsPage", () => {
     expect(open).toHaveBeenCalledWith("https://runtime.example.test/app/t/tenant/p/name%2Fwith%20space/login", "_blank", "noopener,noreferrer");
   });
 
-  it("uses the current origin when no runtime URL is configured", async () => {
+  it("falls back to panel.autoapi.org when no runtime URL is configured", async () => {
     vi.stubEnv("VITE_RUNTIME_APP_URL", "");
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     state.projects = [project()];
     render(<ProjectsPage />);
     await userEvent.click(screen.getByRole("button", { name: "Open Operations Workspace in a new tab" }));
-    expect(open).toHaveBeenCalledWith(`${window.location.origin}/t/tenant/p/operations/login`, "_blank", "noopener,noreferrer");
+    expect(open).toHaveBeenCalledWith("https://panel.autoapi.org/t/tenant/p/operations/login", "_blank", "noopener,noreferrer");
   });
 
   it("uses a wrapping action layout on compact screens", () => {
