@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProjectsPage from "./ProjectsPage";
@@ -294,3 +294,39 @@ vi.mock("../utils/api/collaboration",()=>({useCollaborationCapabilities:()=>({da
 it("keeps inactive projects visible without open, switch or member-management actions",()=>{state.canManageTemplates=true;state.membersEnabled=true;state.projects=[project({isActive:false})];render(<ProjectsPage/>);expect(screen.getByRole("button",{name:"Operations Workspace"})).toBeDisabled();expect(screen.queryByRole("button",{name:"Open Operations Workspace in a new tab"})).not.toBeInTheDocument();expect(screen.queryByRole("link",{name:"Members"})).not.toBeInTheDocument()});
 
 it("shows tenant administrators where to manage members before feature setup",()=>{state.canManageTemplates=true;state.membersEnabled=false;state.projects=[project()];render(<ProjectsPage/>);expect(screen.getByRole("link",{name:"Members"})).toHaveAttribute("href","/projects/project-1/members")});
+
+describe("tenant website projects",()=>{
+ beforeEach(()=>{state.projects=[];state.templates=[];state.canManageTemplates=true;state.isLoading=false;state.isError=false;state.createProject.mockReset();});
+ it("creates a website using the authenticated tenant and automatic starter",async()=>{
+  const user=userEvent.setup();render(<ProjectsPage/>);
+  await user.click(screen.getByRole("button",{name:"Create website"}));
+  expect(screen.getByRole("dialog",{name:"Create website"})).toBeVisible();
+  await user.type(screen.getByLabelText(/Website Name/),"Northwind Store");
+  expect(screen.queryByLabelText(/Template Project/)).not.toBeInTheDocument();
+  await user.click(within(screen.getByRole("dialog",{name:"Create website"})).getByRole("button",{name:"Create website"}));
+  expect(state.createProject).toHaveBeenCalledWith({name:"Northwind Store",slug:"northwind-store",website:true});
+ });
+ it("keeps website details available after a provisioning failure",async()=>{
+  state.createProject.mockRejectedValueOnce(new Error("Hosting is not configured"));
+  const user=userEvent.setup();render(<ProjectsPage/>);await user.click(screen.getByRole("button",{name:"Create website"}));
+  await user.type(screen.getByLabelText(/Website Name/),"Store");await user.click(within(screen.getByRole("dialog",{name:"Create website"})).getByRole("button",{name:"Create website"}));
+  expect(await screen.findByRole("alert")).toBeVisible();expect(screen.getByLabelText(/Website Name/)).toHaveValue("Store");
+ });
+ it("opens the backend-owned website address and its editor",async()=>{
+  state.projects=[project({website:true,websiteUrl:"https://tenant--store.sites.example.com"})];
+  const open=vi.spyOn(window,"open").mockImplementation(()=>null);render(<ProjectsPage/>);
+  await userEvent.click(screen.getByRole("button",{name:"Open website"}));
+  expect(open).toHaveBeenLastCalledWith("https://tenant--store.sites.example.com/","_blank","noopener,noreferrer");
+  await userEvent.click(screen.getByRole("button",{name:"Edit website"}));
+  expect(open).toHaveBeenLastCalledWith("https://tenant--store.sites.example.com/admin","_blank","noopener,noreferrer");
+ });
+ it("does not offer website creation to tenant members without creation permission",()=>{
+  state.canManageTemplates=false;render(<ProjectsPage/>);expect(screen.queryByRole("button",{name:"Create website"})).not.toBeInTheDocument();
+ });
+ it("does not offer a website as a template",()=>{
+  state.projects=[project({website:true,websiteUrl:"https://tenant--store.sites.example.com"})];render(<ProjectsPage/>);expect(screen.getByRole("button",{name:"Open website"})).toBeVisible();expect(screen.queryByRole("button",{name:"Make Template"})).not.toBeInTheDocument();
+ });
+ it("does not open invalid website URLs received in project data",()=>{
+  state.projects=[project({website:true,websiteUrl:"javascript:alert(1)"})];render(<ProjectsPage/>);expect(screen.queryByRole("button",{name:"Open website"})).not.toBeInTheDocument();
+ });
+});

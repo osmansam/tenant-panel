@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FiArrowUpRight, FiFolder, FiSearch, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowUpRight, FiFolder, FiGlobe, FiSearch, FiTrash2, FiX } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { GenericButton } from "../../components/panelComponents/FormElements/GenericButton";
 import {
@@ -33,11 +33,19 @@ import {
   useUpdateProjectTemplate,
 } from "../../utils/api/project";
 
+function safeWebsiteUrl(value?: string): string | null {
+  try {
+    const url = new URL(value || "");
+    return url.protocol === "https:" && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash ? url.href : null;
+  } catch { return null; }
+}
+
 const DEFAULT_RUNTIME_APP_URL = "https://panel.autoapi.org";
 
 export const ProjectsWorkspace: React.FC = () => {
   const { t } = useTranslation();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [websiteMode, setWebsiteMode] = useState(false);
   const [createForm, setCreateForm] = useState<CreateProjectPayload>({ name: "", slug: "" });
   const [templateChoiceProject, setTemplateChoiceProject] = useState<{ id: string; name: string } | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
@@ -100,7 +108,7 @@ export const ProjectsWorkspace: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!isCreateModalOpen) { setCreateForm({ name: "", slug: "" }); setCreateError(""); setFieldErrors({}); setExternalAPISelection({ ids: [], bindings: {}, ready: true }); setSavingCredential(false); }
+    if (!isCreateModalOpen) { setWebsiteMode(false); setCreateForm({ name: "", slug: "" }); setCreateError(""); setFieldErrors({}); setExternalAPISelection({ ids: [], bindings: {}, ready: true }); setSavingCredential(false); }
   }, [isCreateModalOpen]);
 
   const handleCreateProject = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -112,6 +120,9 @@ export const ProjectsWorkspace: React.FC = () => {
     if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(slug)) {
       errors.slug = t("Use lowercase letters, numbers, and hyphens. Start and end with a letter or number.");
     }
+    if (websiteMode && (slug.length < 2 || slug.length > 50 || (currentTenant?.slug.length ?? 0) + 2 + (currentTenant?.slug.length === 2 ? 3 : 0) + slug.length > 63 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug))) {
+      errors.slug = t("Use 2–50 lowercase letters, numbers, and single hyphens, starting with a letter. The tenant and website address together must fit 63 characters.");
+    }
     setFieldErrors(errors);
     if (Object.keys(errors).length) {
       (errors.name ? nameRef : slugRef).current?.focus();
@@ -122,9 +133,10 @@ export const ProjectsWorkspace: React.FC = () => {
       await createProject({
         name: createForm.name.trim(),
         slug,
-        ...(externalAPISelection.ids.length ? { externalAPICredentialIds: externalAPISelection.ids } : {}),
-        ...(Object.keys(externalAPISelection.bindings).length ? { externalAPICredentialBindings: externalAPISelection.bindings } : {}),
-        ...(createForm.templateProjectId ? { templateProjectId: createForm.templateProjectId, includeTemplateItems: !!createForm.includeTemplateItems } : {}),
+        ...(websiteMode ? { website: true } : {}),
+        ...(!websiteMode && externalAPISelection.ids.length ? { externalAPICredentialIds: externalAPISelection.ids } : {}),
+        ...(!websiteMode && Object.keys(externalAPISelection.bindings).length ? { externalAPICredentialBindings: externalAPISelection.bindings } : {}),
+        ...(!websiteMode && createForm.templateProjectId ? { templateProjectId: createForm.templateProjectId, includeTemplateItems: !!createForm.includeTemplateItems } : {}),
       });
       setIsCreateModalOpen(false);
     } catch (failure) {
@@ -171,7 +183,7 @@ export const ProjectsWorkspace: React.FC = () => {
   };
 
   const newProjectButton = (label: string) => canManageTenantTemplates ? (
-    <GenericButton variant="primary" size="md" onClick={() => setIsCreateModalOpen(true)}>
+    <GenericButton variant="primary" size="md" onClick={() => { setWebsiteMode(false); setIsCreateModalOpen(true); }}>
       {t(label)}
     </GenericButton>
   ) : undefined;
@@ -200,7 +212,7 @@ export const ProjectsWorkspace: React.FC = () => {
           </span>
         }
         description={t("Choose a workspace to manage its data, pages, and integrations.")}
-        actions={<PageActions aria-label={t("Page actions")}>{newProjectButton("New Project")}</PageActions>}
+        actions={<PageActions aria-label={t("Page actions")}>{canManageTenantTemplates && <GenericButton variant="secondary" size="md" onClick={() => { setWebsiteMode(true); setIsCreateModalOpen(true); }}><FiGlobe aria-hidden="true" className="mr-2" />{t("Create website")}</GenericButton>}{newProjectButton("New Project")}</PageActions>}
         className="pb-4"
       />
 
@@ -250,6 +262,8 @@ export const ProjectsWorkspace: React.FC = () => {
               const isActive = project.isActive;
               const status = getProjectStatusDisplay(isActive ? "active" : "inactive", t);
 
+              const websiteUrl = safeWebsiteUrl(project.website ? project.websiteUrl : undefined);
+
               return (
                 <article
                   key={projectId}
@@ -293,7 +307,7 @@ export const ProjectsWorkspace: React.FC = () => {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={isActive ? "success" : "neutral"}>{status.label}</Badge>
-                      {isActive && (
+                      {isActive && !project.website && (
                         <button
                           type="button"
                           aria-label={t("Open {{name}} in a new tab", { name: project.name })}
@@ -303,8 +317,12 @@ export const ProjectsWorkspace: React.FC = () => {
                           {t("Open")}<FiArrowUpRight aria-hidden="true" className="ml-1" />
                         </button>
                       )}
+                      {isActive && websiteUrl && <>
+                        <button type="button" onClick={() => window.open(websiteUrl, "_blank", "noopener,noreferrer")} className="ui-focus-ring rounded-ui-sm px-2 py-1 text-xs font-medium text-ui-foreground">{t("Open website")}<FiArrowUpRight aria-hidden="true" className="ml-1 inline" /></button>
+                        {canManageTenantTemplates && <button type="button" onClick={() => window.open(new URL("/admin", websiteUrl).href, "_blank", "noopener,noreferrer")} className="ui-focus-ring rounded-ui-sm px-2 py-1 text-xs font-medium text-ui-muted">{t("Edit website")}</button>}
+                      </>}
                       {isActive && canManageTenantTemplates && <a className="ui-focus-ring px-2 text-xs" href={`/projects/${encodeURIComponent(projectId)}/members`}>{t("Members")}</a>}
-                      {canManageTenantTemplates && project.templateScope !== "global" && (
+                      {canManageTenantTemplates && project.templateScope !== "global" && (!project.website || project.isTemplate) && (
                         <button
                           type="button"
                           disabled={isUpdatingTemplate}
@@ -345,13 +363,13 @@ export const ProjectsWorkspace: React.FC = () => {
         initialFocusRef={nameRef}
         className="max-w-xl"
         onClose={() => { if (!isCreating && !savingCredential) setIsCreateModalOpen(false); }}
-        title={t("Create New Project")}
-        description={t("Set up a new project for your team")}
+        title={t(websiteMode ? "Create website" : "Create New Project")}
+        description={t(websiteMode ? "Create your website with a ready-to-edit starter and its own address." : "Set up a new project for your team")}
         footer={
           <ResponsiveActionBar>
             <GenericButton variant="ghost" onClick={() => setIsCreateModalOpen(false)} disabled={isCreating || savingCredential}>{t("Cancel")}</GenericButton>
             <GenericButton variant="primary" type="submit" form="create-project-form" disabled={isCreating || savingCredential || !externalAPISelection.ready} isLoading={isCreating}>
-              {isCreating ? t("Creating...") : t("Create Project")}
+              {isCreating ? t("Creating...") : t(websiteMode ? "Create website" : "Create Project")}
             </GenericButton>
           </ResponsiveActionBar>
         }
@@ -359,17 +377,18 @@ export const ProjectsWorkspace: React.FC = () => {
         <form id="create-project-form" noValidate onSubmit={(event) => { void handleCreateProject(event); }} aria-busy={isCreating} className="mx-auto max-w-xl space-y-5">
           {createError && <p role="alert" className="rounded-ui-md border border-ui-danger/20 bg-ui-danger-subtle p-3 text-sm text-ui-danger">{createError}</p>}
           <div className="space-y-2">
-            <Label htmlFor="project-name">{t("Project Name")} *</Label>
+            <Label htmlFor="project-name">{t(websiteMode ? "Website Name" : "Project Name")} *</Label>
             <Input ref={nameRef} id="project-name" required disabled={isCreating} invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "project-name-error" : undefined} value={createForm.name} onChange={(event) => { setCreateForm((previous) => ({ ...previous, name: event.target.value })); setFieldErrors((previous) => ({ ...previous, name: undefined })); }} placeholder={t("Enter project name")} />
             {fieldErrors.name && <p id="project-name-error" role="alert" className="text-sm text-ui-danger">{fieldErrors.name}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="project-slug">{t("Project Slug")} ({t("optional")})</Label>
+            <Label htmlFor="project-slug">{t(websiteMode ? "Website Slug" : "Project Slug")} ({t("optional")})</Label>
             <Input ref={slugRef} id="project-slug" disabled={isCreating} invalid={Boolean(fieldErrors.slug)} aria-describedby={fieldErrors.slug ? "project-slug-error" : "project-slug-hint"} value={createForm.slug} onChange={(event) => { setCreateForm((previous) => ({ ...previous, slug: event.target.value })); setFieldErrors((previous) => ({ ...previous, slug: undefined })); }} placeholder={createUrlSlug(createForm.name) || t("auto-generated-slug")} className="font-mono" />
             {fieldErrors.slug && <p id="project-slug-error" role="alert" className="text-sm text-ui-danger">{fieldErrors.slug}</p>}
             <p id="project-slug-hint" className="text-xs text-ui-muted">{t("If left blank, the slug is generated from the project name.")}</p>
           </div>
-          {projectTemplates.length > 0 && (
+          {websiteMode && <p className="rounded-ui-md border border-ui-border bg-ui-surface-subtle p-3 text-sm text-ui-muted">{t("Your website starts with an editable homepage. Its address is assigned automatically to your tenant.")}<span className="mt-1 block break-all font-mono text-xs">{currentTenant?.slug.length === 2 ? "t--" : ""}{currentTenant?.slug}--{createForm.slug.trim() || createUrlSlug(createForm.name) || "website"}</span></p>}
+          {!websiteMode && projectTemplates.length > 0 && (
             <div className="space-y-2">
               <Label htmlFor="project-template">{t("Template Project")} ({t("optional")})</Label>
               <Select id="project-template" disabled={isCreating || savingCredential} value={createForm.templateProjectId || ""} onChange={(event) => handleTemplateSelection(event.target.value)} className="h-9 w-full rounded-ui-md border border-ui-border bg-ui-surface px-3 text-sm text-ui-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus">
@@ -378,13 +397,13 @@ export const ProjectsWorkspace: React.FC = () => {
               </Select>
             </div>
           )}
-          {createForm.templateProjectId && (
+          {!websiteMode && createForm.templateProjectId && (
             <label className="flex items-start gap-3 rounded-ui-md border border-ui-border p-3 text-sm">
               <Input type="checkbox" checked={!!createForm.includeTemplateItems} onChange={(event) => setCreateForm((previous) => ({ ...previous, includeTemplateItems: event.target.checked }))} className="mt-0.5 h-4 w-4" />
               <span><span className="block font-medium text-ui-foreground">{t("Include template items")}</span><span className="mt-0.5 block text-xs text-ui-muted">{t("Copy existing data records with new IDs")}</span></span>
             </label>
           )}
-          {isCreateModalOpen && canManageTenantTemplates && <ProjectExternalAPIs templateId={createForm.templateProjectId} disabled={isCreating} onChange={setExternalAPISelection} onSavingChange={setSavingCredential} />}
+          {isCreateModalOpen && !websiteMode && canManageTenantTemplates && <ProjectExternalAPIs templateId={createForm.templateProjectId} disabled={isCreating} onChange={setExternalAPISelection} onSavingChange={setSavingCredential} />}
         </form>
       </WorkspaceDialog>
 
