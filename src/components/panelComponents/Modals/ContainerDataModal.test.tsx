@@ -53,14 +53,14 @@ describe("ContainerDataModal", () => {
         isSearch: true,
       }),
     );
-    const dialog = screen.getByRole("dialog", { name: "stock data" });
+    const dialog = screen.getByRole("dialog", { name: "stock schema preview" });
     expect(dialog).toBeInTheDocument();
     expect(dialog.children.item(1)).toHaveClass("min-w-0");
-    expect(screen.getByRole("heading", { name: "stock data" }).firstElementChild).toHaveClass(
+    expect(screen.getByRole("heading", { name: "stock schema preview" }).firstElementChild).toHaveClass(
       "break-all",
       "sm:break-normal",
     );
-    expect(screen.getByText("Read-only records from stock")).toHaveClass(
+    expect(screen.getByText("Sample records generated from stock field definitions. These are not stored project records.")).toHaveClass(
       "break-all",
       "sm:break-normal",
     );

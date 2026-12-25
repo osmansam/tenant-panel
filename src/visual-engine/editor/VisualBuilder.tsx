@@ -545,6 +545,7 @@ export function VisualBuilder({ renderDataTools, initialDocument, initialSidebar
     const rendered = <VisualRenderer document={state.document} mode="preview" effectRegistry={effectRegistry} site={BUILDER_SITE_PREVIEW} />;
     return (
       <main className="visual-builder__preview" aria-label="Visual preview">
+        <div className="visual-builder__preview-bar" role="toolbar" aria-label="Preview controls"><span>Preview</span><button type="button" aria-keyshortcuts="Escape" onClick={() => setPreview(false)}>Close preview</button><kbd aria-hidden="true">Esc</kbd></div>
         <BuilderThemePreview theme={previewTheme} initialMode={themePalette}>{rendered}</BuilderThemePreview>
       </main>
     );

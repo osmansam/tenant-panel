@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import App from "./App";
 import "./index.css";
+import "./styles/refine.css";
 import "./utils/i18n";
 import { initializeObservability } from "./observability";
 

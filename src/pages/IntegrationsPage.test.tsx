@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   externalCredentials: [] as Array<Record<string, any>>,
   loading: false,
   externalLoading: false,
+  inboundError: null as Error | null,
+  outboundError: null as Error | null,
   createPending: false,
   createExternalPending: false,
   create: vi.fn(),
@@ -42,8 +44,8 @@ vi.mock("../utils/api/integration", async (importOriginal) => {
   const actual = await importOriginal<Record<string, any>>();
   return {
     ...actual,
-    useIntegrationCredentials: () => ({ data: state.credentials, isLoading: state.loading, refetch: state.refetch }),
-    useExternalAPICredentials: () => ({ data: state.externalCredentials, isLoading: state.externalLoading, refetch: state.refetchExternal }),
+    useIntegrationCredentials: () => ({ data: state.credentials, isLoading: state.loading, error: state.inboundError, refetch: state.refetch }),
+    useExternalAPICredentials: () => ({ data: state.externalCredentials, isLoading: state.externalLoading, error: state.outboundError, refetch: state.refetchExternal }),
     useCreateIntegrationCredential: () => ({ mutateAsync: state.create, isPending: state.createPending }),
     useRevokeIntegrationCredential: () => ({ mutate: state.revoke }),
     useCreateExternalAPICredential: () => ({ mutateAsync: state.createExternal, isPending: state.createExternalPending }),
@@ -60,6 +62,8 @@ describe("IntegrationsPage", () => {
     state.externalCredentials = [];
     state.loading = false;
     state.externalLoading = false;
+    state.inboundError = null;
+    state.outboundError = null;
     state.createPending = false;
     state.createExternalPending = false;
     vi.clearAllMocks();
@@ -71,6 +75,22 @@ describe("IntegrationsPage", () => {
     expect(screen.getByRole("heading", { name: "Integrations", level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "No external API credentials yet" })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "No integration credentials yet" })).toBeInTheDocument();
+  });
+
+  it("keeps failed reads visible during search and retries the correct credential query", async () => {
+    state.inboundError = new Error("Inbound unavailable");
+    state.outboundError = new Error("Outbound unavailable");
+    const user = userEvent.setup();
+    render(<IntegrationsPage />);
+    await user.type(screen.getByRole("searchbox", { name: "Search credentials" }), "warehouse");
+    expect(screen.queryByRole("status", { name: "No matching credentials" })).not.toBeInTheDocument();
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    await user.click(screen.getAllByRole("button", { name: "Try again" })[0]);
+    expect(state.refetchExternal).toHaveBeenCalledOnce();
+    expect(state.refetch).not.toHaveBeenCalled();
+    await user.click(screen.getAllByRole("button", { name: "Try again" })[1]);
+    expect(state.refetch).toHaveBeenCalledOnce();
   });
 
   it("opens an accessible external credential dialog and toggles secret visibility", async () => {
@@ -158,4 +178,60 @@ it("identifies shared keys and prevents project controls from globally revoking 
   expect(screen.queryByLabelText("Revoke Shared vendor")).not.toBeInTheDocument();
 });
 
+});
+
+
+describe("credential workspace navigation", () => {
+  beforeEach(() => {
+    state.inProject = true;
+    state.roles = ["project_developer"];
+    state.roleScope = "project";
+    state.loading = false;
+    state.externalLoading = false;
+    state.createPending = false;
+    state.createExternalPending = false;
+    state.credentials = [{ id: "incoming", name: "Order sync", expiresAt: "2099-01-01T00:00:00Z", permissions: [{ kind: "workflow", schemaName: "orders", name: "sync", method: "POST" }] }];
+    state.externalCredentials = [
+      { id: "vendor-active", name: "Warehouse service", authType: "bearer", allowedDomains: ["api.warehouse.com"], expiresAt: null, revokedAt: null },
+      { id: "vendor-revoked", name: "Retired service", authType: "header", headerName: "X-Key", allowedDomains: ["legacy.example.com"], revokedAt: "2026-01-01T00:00:00Z" },
+    ];
+    vi.clearAllMocks();
+  });
+
+  it("switches between inbound and outbound credentials without mixing their actions", async () => {
+    const user = userEvent.setup();
+    render(<IntegrationsPage />);
+    await user.click(screen.getByRole("tab", { name: /Inbound access/ }));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Order sync");
+    expect(screen.queryByText("Warehouse service")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Outbound services/ }));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Warehouse service");
+    expect(screen.queryByText("Order sync")).not.toBeInTheDocument();
+  });
+
+  it("searches real domains and IDs, combines status filtering, and clears an empty result", async () => {
+    const user = userEvent.setup();
+    render(<IntegrationsPage />);
+    const search = screen.getByRole("searchbox", { name: "Search credentials" });
+    await user.type(search, "  WAREHOUSE.COM  ");
+    expect(screen.getByText("Warehouse service")).toBeInTheDocument();
+    expect(screen.queryByText("Retired service")).not.toBeInTheDocument();
+    expect(screen.queryByText("Order sync")).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText("Credential status"));
+    await user.click(screen.getByRole("option", { name: "Revoked" }));
+    expect(screen.getByRole("status", { name: "No matching credentials" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(search).toHaveValue("");
+    expect(screen.getByText("Order sync")).toBeInTheDocument();
+    await user.type(search, "vendor-revoked");
+    expect(screen.getByText("Retired service")).toBeInTheDocument();
+    expect(screen.queryByText("Warehouse service")).not.toBeInTheDocument();
+  });
+
+  it("finds inbound permissions by schema and operation", async () => {
+    render(<IntegrationsPage />);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search credentials" }), "orders");
+    expect(screen.getByText("Order sync")).toBeInTheDocument();
+    expect(screen.queryByText("Warehouse service")).not.toBeInTheDocument();
+  });
 });

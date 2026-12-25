@@ -204,7 +204,7 @@ export const AddDynamicApiModal: React.FC<AddDynamicApiModalProps> = ({
               placeholder={t("id, token, customerId")}
             />
 
-            <div className="flex items-center justify-between rounded-lg bg-ui-surface-subtle p-3">
+            <div className="flex items-center justify-between rounded-ui-lg border border-ui-border px-3.5 py-3">
               <div>
                 <label className="text-sm font-medium text-ui-foreground">
                   {t("Active")}
@@ -222,7 +222,7 @@ export const AddDynamicApiModal: React.FC<AddDynamicApiModalProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-ui-surface-subtle p-3">
+            <div className="flex items-center justify-between rounded-ui-lg border border-ui-border px-3.5 py-3">
               <div>
                 <label className="text-sm font-medium text-ui-foreground">
                   {t("Require Authentication")}
@@ -246,7 +246,7 @@ export const AddDynamicApiModal: React.FC<AddDynamicApiModalProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-ui-surface-subtle p-3">
+            <div className="flex items-center justify-between rounded-ui-lg border border-ui-border px-3.5 py-3">
               <div>
                 <label className="text-sm font-medium text-ui-foreground">
                   {t("Require Authorization")}
@@ -296,7 +296,7 @@ export const AddDynamicApiModal: React.FC<AddDynamicApiModalProps> = ({
               </div>
             )}
 
-            <div className="flex items-center justify-between rounded-lg bg-ui-surface-subtle p-3">
+            <div className="flex items-center justify-between rounded-ui-lg border border-ui-border px-3.5 py-3">
               <div>
                 <label className="text-sm font-medium text-ui-foreground">
                   {t("Enable Redis Caching")}

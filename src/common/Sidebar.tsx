@@ -4,6 +4,7 @@ import { FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { IoIosLogOut } from "react-icons/io";
 import { MdArrowBack, MdBusinessCenter } from "react-icons/md";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Logo } from "../components/Logo";
 import { useGeneralContext } from "../context/General.context";
 import { useUserContext } from "../context/User.context";
 import { useCurrentProject } from "../hooks/useCurrentProject";
@@ -27,7 +28,7 @@ export const Sidebar = () => {
     useGeneralContext();
   const [logoutError, setLogoutError] = useState(false);
   const { tenantLogout, isLoggingOut } = useTenantLogout(() => setLogoutError(true));
-  const currentRoute = location.pathname;
+  const currentRoute = location.pathname.startsWith("/collections/") ? "/collections" : location.pathname;
   const [openGroups, setOpenGroups] = useState<{ [group: string]: boolean }>(
     {}
   );
@@ -136,7 +137,7 @@ export const Sidebar = () => {
         aria-label={t("Workspace navigation")}
         aria-hidden={!isDesktop && !isSidebarOpen ? true : undefined}
         className={`
-          flex-shrink-0 flex flex-col border-r border-ui-border/70 bg-[hsl(240_10%_97.5%)]
+          flex-shrink-0 flex flex-col border-r border-ui-border/70 bg-[hsl(var(--ui-navigation))]
           transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
           ${isSidebarOpen ? "w-[264px]" : "w-[68px]"}
           md:relative md:translate-x-0
@@ -153,27 +154,13 @@ export const Sidebar = () => {
           {isSidebarOpen ? (
             <div className="flex w-full items-center justify-between px-3.5">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-ui-ink shadow-ui-button">
-                  <svg
-                    className="size-[18px] text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2.4}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
-                    />
-                  </svg>
-                </div>
+                <Logo size={36} />
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-semibold tracking-tight text-ui-foreground">
-                    Tenant Panel
+                    AutoTable
                   </div>
                   <p className="truncate text-[11px] text-ui-muted">
-                    {user?.email || "Workspace"}
+                    {user?.email || "Tenant Panel"}
                   </p>
                 </div>
               </div>
@@ -248,182 +235,140 @@ export const Sidebar = () => {
             </div>
           )}
 
-          {isSidebarOpen && (
-            <div className="px-2 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ui-placeholder">
-              {t("Menu")}
-            </div>
-          )}
-          <nav aria-label={t("Main navigation")} className="flex-1 space-y-0.5">
-            {visibleRoutes.map((route) => {
-              // Our routes don't have children structure, they are flat
-              const routeChildren = route?.children;
+          <nav aria-label={t("Main navigation")} className="flex-1 space-y-4">
+            {(() => {
+              const navGroups: { label: string; paths: string[] }[] = [
+                { label: "Workspace", paths: ["/dashboard", "/projects"] },
+                { label: "Build", paths: ["/collections", "/pages", "/pages/visual-builder"] },
+                { label: "Configure", paths: ["/localization", "/domains", "/integrations"] },
+                { label: "Administration", paths: ["/members", "/settings"] },
+              ];
+              const assignedPaths = new Set(navGroups.flatMap((g) => g.paths));
+              const sidebarRoutes = visibleRoutes.filter((r) => r.isOnSidebar);
+              const grouped = [
+                ...navGroups.map((g) => ({
+                  label: g.label,
+                  items: sidebarRoutes.filter((r) => g.paths.includes(r.path)),
+                })),
+                {
+                  label: "More",
+                  items: sidebarRoutes.filter((r) => !assignedPaths.has(r.path)),
+                },
+              ].filter((g) => g.items.length > 0);
 
-              if (routeChildren && routeChildren.length > 1) {
-                // Handle routes with multiple children
-                const IconComponent =
-                  route.icon && /^[A-Z][a-z]+[A-Z]/.test(route.icon)
-                    ? getIconByName(route.icon)
-                    : getMenuIcon(route.icon || route.name);
-                return (
-                  <div key={route.name}>
-                    <SidebarTooltip content={t(route.name)}>
-                      <button
-                        aria-label={t(route.name)}
-                        aria-expanded={Boolean(isSidebarOpen && openGroups[route.name])}
-                        onClick={() => {
-                          if (!isSidebarOpen) {
-                            setIsSidebarOpen(true);
-                            setTimeout(() => {
-                              toggleGroup(route.name);
-                            }, 100);
-                          } else {
-                            toggleGroup(route.name);
-                          }
-                        }}
-                        className="group ui-focus-ring flex h-9 w-full items-center justify-between rounded-ui-md px-2.5 text-[13px] font-medium text-ui-muted transition-colors hover:bg-ui-surface hover:text-ui-foreground hover:shadow-ui-sm active:scale-[0.99]"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center justify-center text-ui-muted group-hover:text-ui-foreground flex-shrink-0 transition-colors">
-                            <IconComponent className="text-[18px]" />
+              return grouped.map((group, groupIndex) => (
+                <div key={group.label} className={groupIndex > 0 && !isSidebarOpen ? "border-t border-ui-border/60 pt-2.5" : ""}>
+                  {isSidebarOpen && (
+                    <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ui-placeholder">
+                      {t(group.label)}
+                    </div>
+                  )}
+                  <div className="space-y-0.5">
+                    {group.items.map((route) => {
+                      const routeChildren = route?.children;
+                      if (routeChildren && routeChildren.length > 1) {
+                        const IconComponent =
+                          route.icon && /^[A-Z][a-z]+[A-Z]/.test(route.icon)
+                            ? getIconByName(route.icon)
+                            : getMenuIcon(route.icon || route.name);
+                        return (
+                          <div key={route.name}>
+                            <SidebarTooltip content={t(route.name)}>
+                              <button
+                                aria-label={t(route.name)}
+                                aria-expanded={Boolean(isSidebarOpen && openGroups[route.name])}
+                                onClick={() => {
+                                  if (!isSidebarOpen) {
+                                    setIsSidebarOpen(true);
+                                    setTimeout(() => {
+                                      toggleGroup(route.name);
+                                    }, 100);
+                                  } else {
+                                    toggleGroup(route.name);
+                                  }
+                                }}
+                                className="group ui-focus-ring flex h-9 w-full items-center justify-between rounded-ui-md px-2.5 text-[13px] font-medium text-ui-muted transition-colors hover:bg-ui-surface hover:text-ui-foreground hover:shadow-ui-sm active:scale-[0.99]"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="flex items-center justify-center text-ui-muted group-hover:text-ui-foreground flex-shrink-0 transition-colors">
+                                    <IconComponent className="text-[18px]" />
+                                  </div>
+                                  {isSidebarOpen && (
+                                    <span className="text-sm">{t(route.name)}</span>
+                                  )}
+                                </div>
+                                {isSidebarOpen &&
+                                  (openGroups[route.name] ? (
+                                    <FiChevronDown className="text-sm text-ui-muted" strokeWidth={2.5} />
+                                  ) : (
+                                    <FiChevronRight className="text-sm text-ui-muted" strokeWidth={2.5} />
+                                  ))}
+                              </button>
+                            </SidebarTooltip>
+                            {isSidebarOpen &&
+                              openGroups[route.name] &&
+                              routeChildren
+                                .filter((child) => child.isOnSidebar)
+                                .map((child) => (
+                                  <button
+                                    key={child.name}
+                                    aria-label={t(child.name)}
+                                    aria-current={child.path === currentRoute ? "page" : undefined}
+                                    className={`ui-focus-ring mt-0.5 flex h-9 w-full items-center rounded-ui-md pl-10 pr-3 text-[13px] transition-colors active:scale-[0.99] ${
+                                      child.path === currentRoute
+                                        ? "bg-ui-surface font-semibold text-ui-foreground shadow-ui-sm ring-1 ring-ui-border/70"
+                                        : "text-ui-muted hover:bg-ui-surface hover:text-ui-foreground"
+                                    }`}
+                                    onClick={() => {
+                                      if (child.path) navigateTo(child.path);
+                                    }}
+                                  >
+                                    {t(child.name)}
+                                  </button>
+                                ))}
                           </div>
-                          {isSidebarOpen && (
-                            <span className="text-sm">{t(route.name)}</span>
-                          )}
-                        </div>
-                        {isSidebarOpen &&
-                          (openGroups[route.name] ? (
-                            <FiChevronDown
-                              className="text-sm text-ui-muted"
-                              strokeWidth={2.5}
-                            />
-                          ) : (
-                            <FiChevronRight
-                              className="text-sm text-ui-muted"
-                              strokeWidth={2.5}
-                            />
-                          ))}
-                      </button>
-                    </SidebarTooltip>
+                        );
+                      }
 
-                    {isSidebarOpen &&
-                      openGroups[route.name] &&
-                      routeChildren
-                        .filter((child) => child.isOnSidebar)
-                        .map((child) => (
+                      const target = routeChildren && routeChildren.length === 1 ? routeChildren[0] : route;
+                      if (!target.isOnSidebar) return null;
+                      const IconComponent =
+                        target.icon && /^[A-Z][a-z]+[A-Z]/.test(target.icon)
+                          ? getIconByName(target.icon)
+                          : getMenuIcon(target.icon || target.name);
+                      const isActive = target.path === currentRoute;
+                      return (
+                        <SidebarTooltip key={target.name} content={t(target.name)}>
                           <button
-                            key={child.name}
-                            aria-label={t(child.name)}
-                            aria-current={child.path === currentRoute ? "page" : undefined}
-                            className={`
-                            ui-focus-ring mt-0.5 flex h-9 w-full items-center rounded-ui-md pl-10 pr-3
-                            text-[13px] transition-colors active:scale-[0.99]
-                            ${
-                              child.path === currentRoute
+                            aria-label={t(target.name)}
+                            aria-current={isActive ? "page" : undefined}
+                            className={`group ui-focus-ring flex h-9 w-full items-center gap-3 rounded-ui-md px-2.5 text-[13px] transition-colors active:scale-[0.99] ${
+                              isActive
                                 ? "bg-ui-surface font-semibold text-ui-foreground shadow-ui-sm ring-1 ring-ui-border/70"
                                 : "text-ui-muted hover:bg-ui-surface hover:text-ui-foreground"
-                            }
-                          `}
+                            }`}
                             onClick={() => {
-                              if (child.path) {
-                                navigateTo(child.path);
-                              }
+                              if (target.path) navigateTo(target.path);
                             }}
                           >
-                            {t(child.name)}
+                            <div
+                              className={`flex items-center justify-center flex-shrink-0 transition-colors ${
+                                isActive
+                                  ? "text-ui-foreground"
+                                  : "text-ui-muted group-hover:text-ui-foreground"
+                              }`}
+                            >
+                              <IconComponent className="text-[18px]" />
+                            </div>
+                            {isSidebarOpen && <span className="truncate">{t(target.name)}</span>}
                           </button>
-                        ))}
+                        </SidebarTooltip>
+                      );
+                    })}
                   </div>
-                );
-              }
-
-              if (routeChildren && routeChildren.length === 1) {
-                // Handle routes with single child
-                if (!routeChildren[0].isOnSidebar) return null;
-                const child = routeChildren[0];
-                const IconComponent =
-                  child.icon && /^[A-Z][a-z]+[A-Z]/.test(child.icon)
-                    ? getIconByName(child.icon)
-                    : getMenuIcon(child.icon || child.name);
-                const isActive = routeChildren[0].path === currentRoute;
-                return (
-                  <SidebarTooltip
-                    key={routeChildren[0].name}
-                    content={t(routeChildren[0].name)}
-                  >
-                    <button
-                      aria-label={t(child.name)}
-                      aria-current={isActive ? "page" : undefined}
-                      className={`
-                      group ui-focus-ring flex h-9 w-full items-center gap-3 rounded-ui-md px-2.5
-                      text-[13px] transition-colors active:scale-[0.99]
-                      ${
-                        isActive
-                          ? "bg-ui-surface font-semibold text-ui-foreground shadow-ui-sm ring-1 ring-ui-border/70"
-                          : "text-ui-muted hover:bg-ui-surface hover:text-ui-foreground"
-                      }
-                    `}
-                      onClick={() => {
-                        if (routeChildren[0].path) {
-                          navigateTo(routeChildren[0].path);
-                        }
-                      }}
-                    >
-                      <div
-                        className={`flex items-center justify-center flex-shrink-0 transition-colors ${
-                          isActive
-                            ? "text-ui-primary"
-                            : "text-ui-muted group-hover:text-ui-foreground"
-                        }`}
-                      >
-                        <IconComponent className="text-[18px]" />
-                      </div>
-                      {isSidebarOpen && <span>{t(routeChildren[0].name)}</span>}
-                    </button>
-                  </SidebarTooltip>
-                );
-              }
-
-              // Handle direct routes (no children)
-              if (!route.isOnSidebar) return null;
-              const IconComponent =
-                route.icon && /^[A-Z][a-z]+[A-Z]/.test(route.icon)
-                  ? getIconByName(route.icon)
-                  : getMenuIcon(route.icon || route.name);
-              const isActive = route.path === currentRoute;
-              return (
-                <SidebarTooltip key={route.name} content={t(route.name)}>
-                  <button
-                    aria-label={t(route.name)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`
-                    group ui-focus-ring flex h-9 w-full items-center gap-3 rounded-ui-md px-2.5
-                    text-[13px] transition-colors active:scale-[0.99]
-                    ${
-                      isActive
-                        ? "bg-ui-surface font-semibold text-ui-foreground shadow-ui-sm ring-1 ring-ui-border/70"
-                        : "text-ui-muted hover:bg-ui-surface hover:text-ui-foreground"
-                    }
-                  `}
-                    onClick={() => {
-                      if (route.path) {
-                        navigateTo(route.path);
-                      }
-                    }}
-                  >
-                    <div
-                      className={`flex items-center justify-center flex-shrink-0 transition-colors ${
-                        isActive
-                          ? "text-ui-primary"
-                          : "text-ui-muted group-hover:text-ui-foreground"
-                      }`}
-                    >
-                      <IconComponent className="text-[18px]" />
-                    </div>
-                    {isSidebarOpen && <span>{t(route.name)}</span>}
-                  </button>
-                </SidebarTooltip>
-              );
-            })}
+                </div>
+              ));
+            })()}
           </nav>
 
         </div>

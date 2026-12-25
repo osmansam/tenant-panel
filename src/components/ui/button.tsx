@@ -23,9 +23,9 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     "border-transparent bg-ui-ink text-[hsl(var(--ui-ink-foreground))] shadow-ui-button hover:bg-ui-ink-hover active:bg-ui-ink-active",
   secondary:
-    "border-transparent bg-ui-surface-subtle text-ui-foreground hover:bg-ui-neutral-subtle active:bg-ui-disabled",
+    "border-ui-border bg-ui-surface text-ui-foreground hover:border-ui-border-hover hover:bg-ui-page active:bg-ui-disabled",
   outline:
-    "border-ui-border bg-ui-surface text-ui-foreground shadow-ui-sm hover:border-ui-border-hover hover:bg-ui-surface-subtle active:bg-ui-disabled",
+    "border-ui-border bg-ui-surface text-ui-foreground shadow-ui-sm hover:border-ui-border-hover hover:bg-ui-page active:bg-ui-disabled",
   ghost:
     "border-transparent bg-transparent text-ui-foreground hover:bg-ui-surface-subtle active:bg-ui-disabled",
   destructive:
@@ -39,8 +39,8 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-ui-sm rounded-ui-md px-3 text-[13px] gap-1.5",
-  md: "h-ui-md rounded-ui-md px-4 text-sm gap-2",
+  sm: "h-ui-sm rounded-ui-md px-2.5 text-[13px] gap-1.5",
+  md: "h-ui-md rounded-ui-md px-3.5 text-[13px] gap-2",
   lg: "h-ui-lg rounded-ui-md px-5 text-sm gap-2.5",
 };
 

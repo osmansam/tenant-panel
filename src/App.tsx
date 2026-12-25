@@ -11,6 +11,7 @@ import { lazy, Suspense } from "react";
 import { RouteErrorBoundary } from "./common/RouteErrorBoundary";
 import { NavigationRecovery } from "./common/NavigationRecovery";
 import { WorkspaceLayout } from "./common/WorkspaceLayout";
+import { WorkspaceTopBar } from "./common/WorkspaceTopBar";
 import { GeneralContextProvider } from "./context/General.context";
 import { UserContextProvider } from "./context/User.context";
 import { useWebSocket } from "./hooks/useWebSocket";
@@ -36,7 +37,10 @@ function App() {
         <GeneralContextProvider>
           {isMutating ? <Loading /> : null}
           {showSidebar ? (
-            <WorkspaceLayout sidebar={<RouteErrorBoundary resetKey={location.pathname} fallback={(onRetry, requiresReload) => <NavigationRecovery onRetry={onRetry} requiresReload={requiresReload} />}><Suspense fallback={<div className="hidden w-16 shrink-0 border-r border-ui-border bg-ui-surface md:block" />}><Sidebar /></Suspense></RouteErrorBoundary>}>
+            <WorkspaceLayout
+              topBar={<WorkspaceTopBar />}
+              sidebar={<RouteErrorBoundary resetKey={location.pathname} fallback={(onRetry, requiresReload) => <NavigationRecovery onRetry={onRetry} requiresReload={requiresReload} />}><Suspense fallback={<div className="hidden w-16 shrink-0 border-r border-ui-border bg-ui-surface md:block" />}><Sidebar /></Suspense></RouteErrorBoundary>}
+            >
               <RouterContainer />
             </WorkspaceLayout>
           ) : (

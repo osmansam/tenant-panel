@@ -185,7 +185,7 @@ export function ContainerDataModal({
 
   if (!container) return null;
 
-  const title = t("{{schemaName}} data", {
+  const title = t("{{schemaName}} schema preview", {
     schemaName: container.schemaName,
   });
 
@@ -201,7 +201,7 @@ export function ContainerDataModal({
       }
       description={
         <span className="block break-all sm:break-normal">
-          {t("Read-only records from {{schemaName}}", {
+          {t("Sample records generated from {{schemaName}} field definitions. These are not stored project records.", {
             schemaName: container.schemaName,
           })}
         </span>

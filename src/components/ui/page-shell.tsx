@@ -9,7 +9,7 @@ export interface PageShellProps extends HTMLAttributes<HTMLElement> {
 
 const widthClasses: Record<PageShellWidth, string> = {
   content: "max-w-5xl",
-  wide: "max-w-[1440px]",
+  wide: "max-w-[1280px]",
   workspace: "max-w-none",
 };
 
@@ -21,8 +21,9 @@ export function PageShell({
 }: PageShellProps) {
   return (
     <div
+      data-ui="page"
       className={cn(
-        "mx-auto min-h-full w-full px-5 py-6 font-ui sm:px-8 sm:py-8 lg:px-10",
+        "mx-auto min-h-full w-full px-4 py-6 font-ui sm:px-6 sm:py-8 lg:px-8",
         widthClasses[width],
         className,
       )}
@@ -53,17 +54,17 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 border-b border-ui-border/80 pb-6 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-4 pb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6",
         className,
       )}
       {...props}
     >
       <div className="min-w-0">
-        <h1 className="break-words text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-ui-foreground sm:text-[32px] [overflow-wrap:anywhere]">
+        <h1 className="break-words text-2xl font-semibold leading-8 tracking-[-0.025em] text-ui-foreground [overflow-wrap:anywhere]">
           {title}
         </h1>
         {description && (
-          <div className="mt-2 max-w-2xl text-[15px] leading-6 text-ui-muted">
+          <div className="mt-1 max-w-2xl text-sm leading-6 text-ui-muted">
             {description}
           </div>
         )}

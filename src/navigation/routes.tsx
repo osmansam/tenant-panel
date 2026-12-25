@@ -13,6 +13,7 @@ const Dashboard = lazy(() => import("../pages/Dashboard"));
 const LoginPage = lazy(() => import("../pages/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/RegisterPage"));
 const ProjectsPage = lazy(() => import("../pages/ProjectsPage"));
+const CollectionWorkspace = lazy(() => import("../pages/CollectionWorkspace"));
 const CollectionsPage = lazy(() => import("../pages/CollectionsPage"));
 const VisualBuilderPage = lazy(() => import("../pages/VisualBuilderPage"));
 const PagesPage = lazy(() => import("../pages/PagesPage"));
@@ -29,9 +30,9 @@ const RouterContainer = () => {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   useEffect(() => {
-    const title = systemRoutes.find((route) => route.path === pathname)?.name
+    const title = systemRoutes.find((route) => route.path === pathname || (route.path === "/collections" && pathname.startsWith("/collections/")))?.name
       || (pathname === "/login" ? "Sign in" : pathname === "/register" ? "Create account" : "Tenant Panel");
-    document.title = `${t(title)} · AutoAPI`;
+    document.title = `${t(title)} · AutoTable`;
   }, [pathname, t]);
   return (
     <RouteErrorBoundary resetKey={pathname}>
@@ -60,6 +61,7 @@ const RouterContainer = () => {
           element={<Navigate to={ProtectedRoutes.Dashboard} replace />}
         />
 
+        <Route path="/collections/:collectionId" element={<CollectionWorkspace />} />
         <Route path="/pages/visual-builder" element={<VisualBuilderPage />} />
         <Route path={ProtectedRoutes.Projects} element={<ProjectsPage />} />
         <Route

@@ -62,6 +62,7 @@ import {
   Select,
   Tabs,
   TabsList,
+  TabsContent,
   TabsTrigger,
   Toolbar,
   WorkspaceDialog,
@@ -89,6 +90,9 @@ interface ContainerDetailsModalProps {
   intent?: "details" | "manage";
   initialSection?: ContainerDialogSection;
   focusArea?: "summary" | "fields";
+  presentation?: "dialog" | "inline";
+  onSectionChange?: (section: ContainerDialogSection) => void;
+  readOnly?: boolean;
 }
 
 export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
@@ -98,6 +102,9 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
   intent = "details",
   initialSection = "structured",
   focusArea = "summary",
+  presentation = "dialog",
+  onSectionChange,
+  readOnly = false,
 }) => {
   const { t } = useTranslation();
   const [viewMode, setViewMode] = useState<ContainerDialogSection>(initialSection);
@@ -617,6 +624,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
     <>
       <WorkspaceDialog
         open={isOpen}
+        presentation={presentation}
         onClose={onClose}
         size="workspace"
         title={
@@ -651,9 +659,9 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
         bodyClassName="min-w-0 p-0 sm:p-0"
         footer={
           <div className="flex justify-end gap-3">
-            <GenericButton variant="outline" size="sm" onClick={onClose}>
+            {presentation === "dialog" && <GenericButton variant="outline" size="sm" onClick={onClose}>
               {t("Close")}
-            </GenericButton>
+            </GenericButton>}
             <GenericButton
               size="sm"
               onClick={() => copyToClipboard(containerJson)}
@@ -664,9 +672,9 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
           </div>
         }
       >
+        <Tabs value={viewMode} onValueChange={(value) => { setViewMode(value as ContainerDialogSection); onSectionChange?.(value as ContainerDialogSection); }}>
         <div className="sticky top-0 z-10 border-b border-ui-border bg-ui-surface/95 px-4 py-2.5 backdrop-blur sm:px-6">
-          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as ContainerDialogSection)}>
-            <TabsList>
+            <TabsList className="ui-tabs-line" aria-label={t("Collection tools")}>
               {([
                 ["structured", t("Structured"), FiList],
                 ["api", t("Endpoints"), FiTerminal],
@@ -687,19 +695,18 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                 </TabsTrigger>
               ))}
             </TabsList>
-          </Tabs>
         </div>
 
-        <div className="p-4 sm:p-5">
-          <div className={getContainerDetailsContentClass(viewMode)}>
+        <TabsContent value={viewMode} className="p-4 sm:p-5">
+          <div className={presentation === "inline" ? "min-w-0" : getContainerDetailsContentClass(viewMode)}>
             {viewMode === "permissions" ? (
-              <FieldPermissions containerId={container.id} />
+              <FieldPermissions containerId={container.id} readOnly={readOnly} />
             ) : viewMode === "routes" ? (
-              <RoutePermissions containerId={container.id} />
+              <RoutePermissions containerId={container.id} readOnly={readOnly} />
             ) : viewMode === "pipelines" ? (
               <ContainerPipelinesTab
                 container={container}
-                isPipelinesUpdating={isPipelinesUpdating}
+                isPipelinesUpdating={readOnly || isPipelinesUpdating}
                 setIsAddPipelineModalOpen={setIsAddPipelineModalOpen}
                 handleEditPipeline={handleEditPipeline}
                 handleDeletePipeline={handleDeletePipeline}
@@ -707,7 +714,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
             ) : viewMode === "workflows" ? (
               <ContainerWorkflowsTab
                 container={container}
-                isWorkflowsUpdating={isWorkflowsUpdating}
+                isWorkflowsUpdating={readOnly || isWorkflowsUpdating}
                 setIsAddWorkflowModalOpen={setIsAddWorkflowModalOpen}
                 handleEditWorkflow={handleEditWorkflow}
                 handleDeleteWorkflow={handleDeleteWorkflow}
@@ -715,7 +722,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
             ) : viewMode === "apis" ? (
               <ContainerDynamicApisTab
                 container={container}
-                isDynamicApisUpdating={isDynamicApisUpdating}
+                isDynamicApisUpdating={readOnly || isDynamicApisUpdating}
                 setIsAddDynamicApiModalOpen={setIsAddDynamicApiModalOpen}
                 handleEditDynamicApi={handleEditDynamicApi}
                 handleDeleteDynamicApi={handleDeleteDynamicApi}
@@ -807,6 +814,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                           <CheckSwitch
                             checked={container.isRegisterActive || false}
                             onChange={handleToggleRegisterActive}
+                            disabled={readOnly || isUpdating}
                           />
                         </label>
                         <label
@@ -819,6 +827,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                           <CheckSwitch
                             checked={container.isGoogleLoginActive || false}
                             onChange={handleToggleGoogleLoginActive}
+                            disabled={readOnly || isUpdating}
                           />
                         </label>
                       </div>
@@ -884,7 +893,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                             size="sm"
                             onClick={handleCreateAuthUser}
                             disabled={
-                              isCreatingAuthUser ||
+                              readOnly || isCreatingAuthUser ||
                               authUserFormFields.length === 0 ||
                               (!!authUserRoleField && !roleOptions.length) ||
                               authUserFormFields.some(
@@ -945,7 +954,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                         size="sm"
                         onClick={handleAddSystemTimestamps}
                         iconLeft={<FiClock size={12} />}
-                        disabled={isUpdating || areSystemTimestampsConfigured}
+                        disabled={readOnly || isUpdating || areSystemTimestampsConfigured}
                       >
                         {areSystemTimestampsConfigured
                           ? t("Timestamps Added")
@@ -955,7 +964,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                         size="sm"
                         onClick={() => setIsAddFieldModalOpen(true)}
                         iconLeft={<FiPlus size={12} />}
-                        disabled={isUpdating}
+                        disabled={readOnly || isUpdating}
                       >
                         {t("Add Field")}
                       </GenericButton>
@@ -989,6 +998,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                               {field.name}
                             </span>
                           </div>
+                          <div className="mt-1 flex flex-wrap gap-1 md:hidden"><Badge variant={getFieldTypeColor(field.type)}>{field.type}</Badge>{field.unique && <Badge variant="info">{t("Unique")}</Badge>}</div>
                           {field.tag && (
                             <p className="mt-0.5 truncate text-xs text-ui-muted md:hidden">
                               {t("Tag")}: {field.tag}
@@ -1028,7 +1038,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleMoveFieldUp(sourceIndex)}
-                              disabled={!fieldReorderingEnabled || sourceIndex === 0 || isUpdating}
+                              disabled={readOnly || !fieldReorderingEnabled || sourceIndex === 0 || isUpdating}
                               className="inline-flex h-7 w-6 items-center justify-center text-ui-muted hover:text-ui-foreground hover:bg-ui-surface-subtle disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                               title={reorderTitle || t("Move Up")}
                               aria-label={t("Move {{fieldName}} up", { fieldName: field.name })}
@@ -1042,7 +1052,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                               disabled={
                                 !fieldReorderingEnabled ||
                                 sourceIndex === (container.fields || []).length - 1 ||
-                                isUpdating
+                                isUpdating || readOnly
                               }
                               className="inline-flex h-7 w-6 items-center justify-center text-ui-muted hover:text-ui-foreground hover:bg-ui-surface-subtle disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                               title={reorderTitle || t("Move Down")}
@@ -1056,7 +1066,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                             size="sm"
                             onClick={() => handleEditField(field)}
                             iconLeft={<FiEdit size={12} className="text-ui-muted" />}
-                            disabled={isUpdating}
+                            disabled={readOnly || isUpdating}
                             className="h-7 px-2 text-xs font-medium"
                           >
                             {t("Edit")}
@@ -1066,7 +1076,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                             size="sm"
                             onClick={() => handleDeleteField(field.name)}
                             iconLeft={<FiTrash2 size={12} />}
-                            disabled={isUpdating}
+                            disabled={readOnly || isUpdating}
                             className="h-7 px-2 text-xs font-medium text-ui-danger hover:bg-ui-danger-subtle hover:text-ui-danger"
                           >
                             {t("Delete")}
@@ -1113,6 +1123,7 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                           variant="outline"
                           size="sm"
                           onClick={() => setIsAddFieldModalOpen(true)}
+                          disabled={readOnly || isUpdating}
                           iconLeft={<FiPlus size={12} />}
                           className="mt-1"
                         >
@@ -1207,8 +1218,9 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
               </div>
             ) : (
               /* JSON View */
-              <div className="relative">
-                <div className="absolute top-2 right-2">
+              <div className="min-w-0 overflow-hidden rounded-ui-md border border-ui-border bg-ui-surface-subtle">
+                <div className="flex items-center justify-between gap-3 border-b border-ui-border bg-ui-surface px-4 py-2.5">
+                  <span className="text-xs font-medium text-ui-muted">{t("Formatted JSON")}</span>
                   <GenericButton
                     variant="outline"
                     size="sm"
@@ -1218,13 +1230,14 @@ export const ContainerDetailsModal: React.FC<ContainerDetailsModalProps> = ({
                     {t("Copy")}
                   </GenericButton>
                 </div>
-                <pre className="bg-ui-ink-hover text-ui-success p-4 rounded-ui-md text-xs overflow-x-auto whitespace-pre-wrap">
-                  {containerJson}
+                <pre className="m-0 overflow-x-auto whitespace-pre-wrap break-words p-5 font-mono text-sm leading-7 text-ui-foreground">
+                  <code className="font-mono text-inherit">{containerJson}</code>
                 </pre>
               </div>
             )}
           </div>
-        </div>
+        </TabsContent>
+        </Tabs>
       </WorkspaceDialog>
 
       {/* Add Field Modal */}

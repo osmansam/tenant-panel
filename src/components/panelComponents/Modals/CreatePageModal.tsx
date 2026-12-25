@@ -140,7 +140,7 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({
         {submitError && <p role="alert" className="rounded-ui-md bg-ui-danger-subtle p-3 text-sm text-ui-danger">{submitError}</p>}
         <fieldset disabled={busy} className="min-w-0 space-y-5 border-0 p-0">
           {/* Preview Section - Moved to Top */}
-          <div className="flex items-center gap-4 p-4 bg-ui-surface-subtle border border-ui-border rounded-xl">
+          <div className="flex items-center gap-4 p-3.5 bg-ui-page border border-ui-border rounded-ui-lg">
             <div className="flex items-center justify-center w-12 h-12 bg-white rounded-lg border border-ui-border text-ui-foreground">
               <SelectedIconComponent size={24} />
             </div>
@@ -186,7 +186,7 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsIconBrowserOpen((current) => !current)}
-                className="mt-2 w-full px-3 py-2 text-xs font-medium text-ui-foreground bg-ui-surface-subtle border border-ui-border rounded-lg hover:bg-ui-surface-subtle transition-colors"
+                className="ui-focus-ring mt-2 h-ui-sm w-full px-3 text-xs font-medium text-ui-foreground bg-ui-surface border border-ui-border rounded-ui-md hover:border-ui-border-hover hover:bg-ui-page transition-colors"
               >
                 {isIconBrowserOpen
                   ? t("Close icon browser")
@@ -196,7 +196,7 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({
           </div>
 
           {isIconBrowserOpen && (
-            <div className="rounded-xl border border-ui-border bg-ui-surface-subtle p-4 space-y-3">
+            <div className="rounded-ui-lg border border-ui-border bg-ui-page p-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-ui-foreground">
@@ -356,7 +356,7 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({
           </div>
 
           {/* Info Box */}
-          <div className="flex items-start gap-3 bg-ui-active-subtle border border-ui-border rounded-lg p-4">
+          <div className="flex items-start gap-3 bg-ui-page border border-ui-border rounded-ui-lg p-3.5">
             <svg
               className="w-5 h-5 text-ui-primary flex-shrink-0 mt-0.5"
               fill="none"

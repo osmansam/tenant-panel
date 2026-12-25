@@ -11,6 +11,7 @@ import SwitchButton from "./panelComponents/common/SwitchButton";
 
 interface FieldPermissionsProps {
   containerId: string;
+  readOnly?: boolean;
 }
 
 interface FlatField extends Field {
@@ -18,9 +19,10 @@ interface FlatField extends Field {
   depth: number;
 }
 
-const FieldPermissions = ({ containerId }: FieldPermissionsProps) => {
+const FieldPermissions = ({ containerId, readOnly = false }: FieldPermissionsProps) => {
   const { t } = useTranslation();
-  const [isEnableEdit, setIsEnableEdit] = useState(false);
+  const [requestedEdit, setIsEnableEdit] = useState(false);
+  const isEnableEdit = requestedEdit && !readOnly;
 
   // Fetch roles and container data
   const { data: roleItems = [] } = useRoleItems();
@@ -239,14 +241,14 @@ const FieldPermissions = ({ containerId }: FieldPermissionsProps) => {
   const filters = useMemo(
     () => [
       {
-        label: t("Enable Edit"),
+        label: readOnly ? t("Read-only access") : t("Enable Edit"),
         isUpperSide: true,
         node: (
-          <SwitchButton checked={isEnableEdit} onChange={setIsEnableEdit} />
+          readOnly ? null : <SwitchButton checked={isEnableEdit} onChange={setIsEnableEdit} />
         ),
       },
     ],
-    [t, isEnableEdit]
+    [t, isEnableEdit, readOnly]
   );
 
   if (!container) {

@@ -37,15 +37,15 @@ export function Switch({
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          "relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full border border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+          "relative mt-0.5 inline-flex h-[22px] w-[38px] shrink-0 rounded-full border border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-ui-primary" : "bg-ui-border-strong/70",
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none block size-5 translate-y-[1px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-transform duration-200",
-            checked ? "translate-x-[21px]" : "translate-x-[1px]",
+            "pointer-events-none block size-[18px] translate-y-[1px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-transform duration-200",
+            checked ? "translate-x-[17px]" : "translate-x-[1px]",
           )}
         />
       </button>

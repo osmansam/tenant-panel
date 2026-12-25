@@ -1,7 +1,7 @@
 import React from "react";
 import { getRoleLabel } from "../utils/roleLabels";
 import { useTranslation } from "react-i18next";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { ContainersSection } from "../components/panelComponents/common/ContainersSection";
 import { Badge, PageHeader, PageShell } from "../components/ui";
 import { useUserContext } from "../context/User.context";
@@ -9,6 +9,7 @@ import { useCurrentProject } from "../hooks/useCurrentProject";
 
 const CollectionsPage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { currentProject, isInProject } = useCurrentProject();
   const { user } = useUserContext();
 
@@ -42,7 +43,7 @@ const CollectionsPage: React.FC = () => {
         }
       />
 
-      <ContainersSection />
+      <ContainersSection onOpenCollection={(container, intent) => { void navigate(`/collections/${encodeURIComponent(container.id)}?section=structured${intent === "manage" ? "&focus=fields" : ""}`); }} />
     </PageShell>
   );
 };

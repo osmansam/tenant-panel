@@ -412,3 +412,10 @@ describe("ContainerDetailsModal", () => {
     expect(within(currentDialog).getByText("product")).toBeInTheDocument();
   });
 });
+
+it("keeps schema inspection available while disabling writes for a read-only role", () => {
+ render(<ContainerDetailsModal isOpen onClose={vi.fn()} container={stock} readOnly />);
+ expect(screen.getByRole("button", {name:"Add Field"})).toBeDisabled();
+ expect(screen.getByRole("button", {name:"Add Timestamps"})).toBeDisabled();
+ expect(screen.getByRole("tab", {name:"Workflows"})).toBeEnabled();
+});

@@ -138,11 +138,12 @@ test('06 invite collaborator, change a member role and remove project access', a
   await page.getByRole('button', { name: 'Queue invitation', exact: true }).click();
   await expect(page.getByText('queued@example.test', { exact: true })).toBeVisible();
   expect(await invitationPath(request, 'queued@example.test')).toContain('/invitations/accept#');
+  await page.getByRole('tab', { name: /^Members/ }).click();
   const member = page.locator('article').filter({ hasText: 'member@example.test' });
   await member.getByRole('button', { name: 'Change role', exact: true }).click();
   await selectRole(page, 'Editor');
   await page.getByRole('button', { name: 'Save role', exact: true }).click();
-  await expect(member).toContainText('project_editor');
+  await expect(member).toContainText('Project editor');
   await member.getByRole('button', { name: 'Remove access', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(member).toContainText('disabled');
@@ -179,6 +180,38 @@ test('08 designer edit and save survives backend reload', async ({ page, seed })
   await expect(page.getByRole('button', { name: 'View page details: Smoke Page Saved', exact: true })).toBeVisible();
   const response = await page.request.get(`${api}/api/v1/smoke/inventory/admin/page/${seed.pageId}`);
   expect(response.ok()).toBeTruthy(); expect(JSON.stringify(await response.json())).toContain('Smoke Page Saved');
+});
+
+test('12 creating a table persists enabled bulk actions without opening bulk settings', async ({ page, seed }) => {
+  await login(page); await openProject(page);
+  const created = await page.request.post(`${api}/api/v1/smoke/inventory/container/`, {
+    headers: { Origin: 'http://127.0.0.1:4173' },
+    data: { schemaName: 'bulk_products', fields: [{ name: 'title', type: 'string' }], routes: {} },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  await page.reload();
+  await page.goto('/pages');
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: /^Section 1\s*,/ }).click();
+  await page.getByTitle('Add component', { exact: true }).click();
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Bulk action regression');
+  await page.getByRole('tab', { name: 'Data source', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Schema Name', exact: true }).click();
+  await page.getByRole('option', { name: 'bulk_products', exact: true }).click();
+  const saved = page.waitForResponse(response => response.url().endsWith(`/admin/page/${seed.pageId}`) && response.request().method() === 'PATCH');
+  await page.getByRole('button', { name: 'Add Component', exact: true }).click();
+  expect((await saved).ok()).toBeTruthy();
+  await expect(page.getByText('All changes saved', { exact: true })).toBeVisible();
+  await page.reload();
+  const response = await page.request.get(`${api}/api/v1/smoke/inventory/admin/page/${seed.pageId}`);
+  expect(response.ok()).toBeTruthy();
+  const stored = (await response.json()).data.data;
+  const table = stored.sections.flatMap((section: { grid?: { cells: Array<{ components: Array<{ title: string; table: unknown }> }> }; cells?: Array<{ components: Array<{ title: string; table: unknown }> }> }) =>
+    (section.grid?.cells || section.cells || []).flatMap(cell => cell.components),
+  ).find((component: { title: string }) => component.title === 'Bulk action regression').table;
+  expect(table.bulkActions.edit).toMatchObject({ enabled: true, kind: 'update' });
+  expect(table.bulkActions.edit.formFields).toEqual(expect.arrayContaining([expect.objectContaining({ formKey: 'title' })]));
+  expect(table.bulkActions.delete).toMatchObject({ enabled: true, kind: 'delete' });
 });
 
 test('09 hard reload of project-id members URL restores verified permissions', async ({ page, seed }) => {
@@ -231,7 +264,7 @@ test('11 login, projects, pages, designer and members pass accessibility scans',
   await expect(page.getByRole('button', { name: 'View page details: Smoke Page', exact: true })).toBeVisible();
   await scan('pages');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  const section = page.getByRole('button', { name: /^Section 1,/ });
+  const section = page.getByRole('button', { name: /^Section 1\s*,/ });
   await section.focus();
   await page.keyboard.press('Enter');
   const selectCell = page.getByRole('button', { name: 'Select cell 1,1', exact: true });

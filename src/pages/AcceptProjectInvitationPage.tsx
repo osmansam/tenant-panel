@@ -99,10 +99,10 @@ export default function AcceptProjectInvitationPage() {
       replace: true
     });
   };
-  return <PageShell width="content"><Section><div className="mx-auto max-w-lg space-y-5 p-6"><h1 className="text-2xl font-semibold">{t('Join project')}</h1>
- {error && <p role="alert">{t(error)}</p>}{notice && <p role="status">{t(notice)}</p>}
- {joined ? <a href="/login">{t('Sign in')}</a> : preview ? <>
- <div><h2 className="text-xl font-medium">{preview.projectName}</h2><p>{preview.tenantName} · {preview.role}</p><p>{t('Invitation expires')}: {new Date(preview.expiresAt).toLocaleString()}</p></div>
+  return <PageShell width="content"><Section><div className="mx-auto mt-[8vh] max-w-md space-y-5 rounded-ui-xl border border-ui-border bg-ui-surface p-6 text-sm leading-6 shadow-ui-card sm:p-8"><h1 className="text-xl font-semibold tracking-tight">{t('Join project')}</h1>
+ {error && <p role="alert" className="rounded-ui-md border border-ui-danger/20 bg-ui-danger-subtle px-3 py-2.5 text-[13px] leading-5 text-ui-danger">{t(error)}</p>}{notice && <p role="status" className="rounded-ui-md border border-ui-border bg-ui-page px-3 py-2.5 text-[13px] leading-5 text-ui-muted">{t(notice)}</p>}
+ {joined ? <a href="/login" className="ui-focus-ring inline-flex h-ui-md items-center rounded-ui-md bg-ui-ink px-3.5 text-[13px] font-medium text-white hover:bg-ui-ink-hover">{t('Sign in')}</a> : preview ? <>
+ <div className="rounded-ui-lg border border-ui-border bg-ui-page px-4 py-3"><h2 className="text-base font-semibold">{preview.projectName}</h2><p className="text-[13px] text-ui-muted">{preview.tenantName} · {preview.role}</p><p className="text-xs text-ui-muted">{t('Invitation expires')}: {new Date(preview.expiresAt).toLocaleString()}</p></div>
  {preview.stage === 'switch_account' ? <><p>{t('A different account is signed in. Sign out before continuing with the invited account.')}</p><GenericButton disabled={busy} onClick={() => void run(async () => {
               await tenantLogout();
               navigate('/invitations/accept', {
@@ -124,7 +124,7 @@ export default function AcceptProjectInvitationPage() {
                 setPreview(await api.verifyInvitationEmail(code.trim()));
                 setCode('');
               });
-            }}><Label htmlFor="verification-code">{t('Verification code')}</Label><Input id="verification-code" required autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} /><GenericButton type="submit" disabled={busy}>{t('Verify email')}</GenericButton></form></div> : <div className="space-y-4"><div className="flex gap-2"><GenericButton disabled={busy} onClick={() => setMode('existing')}>{t('Use existing account')}</GenericButton><GenericButton disabled={busy} onClick={() => setMode('new')}>{t('Create new account')}</GenericButton></div>
+            }}><Label htmlFor="verification-code">{t('Verification code')}</Label><Input id="verification-code" required autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} /><GenericButton type="submit" disabled={busy}>{t('Verify email')}</GenericButton></form></div> : <div className="space-y-4"><div className="flex gap-2"><GenericButton variant="outline" aria-pressed={mode === 'existing'} className="flex-1 aria-pressed:border-ui-foreground" disabled={busy} onClick={() => setMode('existing')}>{t('Use existing account')}</GenericButton><GenericButton variant="outline" aria-pressed={mode === 'new'} className="flex-1 aria-pressed:border-ui-foreground" disabled={busy} onClick={() => setMode('new')}>{t('Create new account')}</GenericButton></div>
  {(mode || preview.stage === 'reauthenticate') && <InvitationAccountForm key={mode || 'existing'} mode={mode || 'existing'} busy={busy} onSubmit={input => void run(async () => {
               if (mode === 'new') await accept({
                 mode: 'new',
@@ -144,6 +144,6 @@ export default function AcceptProjectInvitationPage() {
             setMode(undefined);
             setNotice('Invitation progress cleared. Reopen the email to start again.');
           })}>{t('Cancel')}</GenericButton>
- </> : !error && !notice ? <p role="status">{t('Loading invitation…')}</p> : null}
+ </> : !error && !notice ? <p role="status" className="text-ui-muted">{t('Loading invitation…')}</p> : null}
  </div></Section></PageShell>;
 }

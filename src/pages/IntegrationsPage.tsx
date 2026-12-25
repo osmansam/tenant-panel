@@ -27,6 +27,7 @@ import {
   SectionHeader,
   Select,
   WorkspaceDialog,
+  Tabs, TabsList, TabsTrigger, TabsContent,
 } from "../components/ui";
 import { getHttpMethodBadgeTreatment } from "../components/integrations/http-method-badge";
 import { useCurrentProject } from "../hooks/useCurrentProject";
@@ -44,6 +45,7 @@ import {
   IntegrationPermission,
   IntegrationPermissionKind,
   normalizeExternalAPICredentialPayload,
+  externalAPIError,
   isExternalAPICredentialUsable,
   useCreateExternalAPICredential,
   useCreateIntegrationCredential,
@@ -157,11 +159,12 @@ const IntegrationsContent: React.FC<{ currentProject: { name: string } }> = ({
   currentProject,
 }) => {
   const containers = useContainers(true);
-  const { data: credentials = [], isLoading, refetch } =
+  const { data: credentials = [], isLoading, error: inboundError, refetch } =
     useIntegrationCredentials(true);
   const {
     data: externalCredentials = [],
     isLoading: externalCredentialsLoading,
+    error: outboundError,
     refetch: refetchExternalCredentials,
   } = useExternalAPICredentials(true);
   const createCredential = useCreateIntegrationCredential();
@@ -169,6 +172,15 @@ const IntegrationsContent: React.FC<{ currentProject: { name: string } }> = ({
   const createExternalCredential = useCreateExternalAPICredential();
   const revokeExternalCredential = useRevokeExternalAPICredential();
 
+  const [credentialView, setCredentialView] = useState("all");
+  const [credentialSearch, setCredentialSearch] = useState("");
+  const [credentialStatus, setCredentialStatus] = useState("all");
+  const clearCredentialFilters = () => { setCredentialSearch(""); setCredentialStatus("all"); };
+  const matchesCredential = (text: string, status: string) => text.toLocaleLowerCase().includes(credentialSearch.trim().toLocaleLowerCase()) && (credentialStatus === "all" || status.toLocaleLowerCase() === credentialStatus);
+  const visibleExternal = externalCredentials.filter(credential => matchesCredential([credential.name, credential.id, ...credential.allowedDomains].join(" "), getExternalCredentialStatus(credential).label));
+  const visibleInbound = credentials.filter(credential => matchesCredential([credential.name, credential.id, ...(credential.permissions || []).flatMap(permission => [permission.kind, permission.schemaName, permission.method, permission.name, permission.route])].join(" "), getCredentialStatus(credential).label));
+  const matchedCount = (credentialView !== "inbound" ? visibleExternal.length : 0) + (credentialView !== "outbound" ? visibleInbound.length : 0);
+  const searching = Boolean(credentialSearch || credentialStatus !== "all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isExternalCreateOpen, setIsExternalCreateOpen] = useState(false);
   const [name, setName] = useState("");
@@ -375,7 +387,8 @@ const IntegrationsContent: React.FC<{ currentProject: { name: string } }> = ({
       <PageHeader
         title="Integrations"
         description={currentProject.name}
-        context={<Badge variant="info"><FiShield className="mr-1 h-3 w-3" aria-hidden="true" />Project credentials</Badge>}
+        context={<Badge variant="info">
+          <FiShield className="mr-1 h-3 w-3" aria-hidden="true" />Project credentials</Badge>}
         actions={
           <PageActions aria-label="Integration actions">
             <button
@@ -450,177 +463,177 @@ const IntegrationsContent: React.FC<{ currentProject: { name: string } }> = ({
           title="Create integration credential"
           description="The token is shown once after creation."
         >
-            <div className="space-y-5">
-              <div className="grid gap-4 md:grid-cols-2">
-                <label className="block">
-                  <span className="text-xs font-medium text-ui-foreground">
-                    Name
-                  </span>
-                  <Input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    className="mt-1 ui-control w-full"
-                    placeholder="Retailer backend"
-                  />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-ui-foreground">
-                    Expires at
-                  </span>
-                  <Input
-                    type="datetime-local"
-                    value={expiresAt}
-                    onChange={(event) => setExpiresAt(event.target.value)}
-                    className="mt-1 ui-control w-full"
-                  />
-                </label>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-ui-muted">
-                    Permissions
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={addPermission}
-                    className="inline-flex items-center gap-2 rounded-ui-sm border border-ui-border px-3 py-2 text-xs font-medium text-ui-foreground hover:bg-ui-surface-subtle"
-                  >
-                    <FiPlus className="h-3.5 w-3.5" />
-                    Add permission
-                  </button>
-                </div>
-
-                {permissions.map((permission, index) => {
-                  const availableNames = optionsForKind(
-                    permission.kind,
-                    permission.schemaName,
-                    containers
-                  );
-                  return (
-                    <div
-                      key={index}
-                      className="grid gap-3 rounded-ui-md border border-ui-border bg-ui-surface-subtle p-3 md:grid-cols-[1.1fr_1fr_1.4fr_.7fr_auto]"
-                    >
-                      <Select
-                        value={permission.kind}
-                        onChange={(event) =>
-                          updatePermission(index, {
-                            kind: event.target.value as IntegrationPermissionKind,
-                          })
-                        }
-                        className="ui-control bg-ui-surface"
-                      >
-                        {permissionKinds.map((kind) => (
-                          <option key={kind.value} value={kind.value}>
-                            {kind.label}
-                          </option>
-                        ))}
-                      </Select>
-
-                      <Select
-                        value={permission.schemaName}
-                        onChange={(event) =>
-                          updatePermission(index, {
-                            schemaName: event.target.value,
-                          })
-                        }
-                        className="ui-control bg-ui-surface"
-                      >
-                        <option value="">Schema</option>
-                        {schemaNames.map((schemaName) => (
-                          <option key={schemaName} value={schemaName}>
-                            {schemaName}
-                          </option>
-                        ))}
-                      </Select>
-
-                      {permission.kind === "dynamicRoute" ? (
-                        <Select
-                          value={permission.route || ""}
-                          onChange={(event) =>
-                            updatePermission(index, {
-                              route: event.target.value,
-                            })
-                          }
-                          className="ui-control bg-ui-surface"
-                        >
-                          <option value="">Route</option>
-                          {availableNames.map((routeName) => (
-                            <option key={routeName} value={routeName}>
-                              {routeName}
-                            </option>
-                          ))}
-                        </Select>
-                      ) : (
-                        <Input
-                          value={permission.name || ""}
-                          onChange={(event) =>
-                            updatePermission(index, {
-                              name: event.target.value,
-                            })
-                          }
-                          list={`permission-options-${index}`}
-                          className="ui-control bg-ui-surface"
-                          placeholder={`${permission.kind} name`}
-                        />
-                      )}
-                      {permission.kind !== "dynamicRoute" && (
-                        <datalist id={`permission-options-${index}`}>
-                          {availableNames.map((nameOption) => (
-                            <option key={nameOption} value={nameOption} />
-                          ))}
-                        </datalist>
-                      )}
-
-                      <Select
-                        value={permission.method}
-                        onChange={(event) =>
-                          updatePermission(index, {
-                            method: event.target.value,
-                          })
-                        }
-                        className="ui-control bg-ui-surface"
-                      >
-                        {methods.map((method) => (
-                          <option key={method} value={method}>
-                            {method}
-                          </option>
-                        ))}
-                      </Select>
-
-                      <button
-                        type="button"
-                        onClick={() => removePermission(index)}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-ui-sm text-ui-muted hover:bg-ui-surface hover:text-ui-danger"
-                        title="Remove permission"
-                      >
-                        <FiTrash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-ui-border pt-4">
-                <GenericButton
-                  onClick={() => setIsCreateOpen(false)}
-                  variant="secondary"
-                  size="md"
-                >
-                  Cancel
-                </GenericButton>
-                <GenericButton
-                  onClick={submitCreate}
-                  variant="primary"
-                  size="md"
-                  disabled={createCredential.isPending}
-                  iconLeft={<FiKey className="h-4 w-4" />}
-                >
-                  Create credential
-                </GenericButton>
-              </div>
+          <div className="space-y-5">
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="block">
+                <span className="text-xs font-medium text-ui-foreground">
+                  Name
+                </span>
+                <Input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  className="mt-1 ui-control w-full"
+                  placeholder="Retailer backend"
+                />
+              </label>
+              <label className="block">
+                <span className="text-xs font-medium text-ui-foreground">
+                  Expires at
+                </span>
+                <Input
+                  type="datetime-local"
+                  value={expiresAt}
+                  onChange={(event) => setExpiresAt(event.target.value)}
+                  className="mt-1 ui-control w-full"
+                />
+              </label>
             </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-ui-muted">
+                  Permissions
+                </h3>
+                <button
+                  type="button"
+                  onClick={addPermission}
+                  className="inline-flex items-center gap-2 rounded-ui-sm border border-ui-border px-3 py-2 text-xs font-medium text-ui-foreground hover:bg-ui-surface-subtle"
+                >
+                  <FiPlus className="h-3.5 w-3.5" />
+                  Add permission
+                </button>
+              </div>
+
+              {permissions.map((permission, index) => {
+                const availableNames = optionsForKind(
+                  permission.kind,
+                  permission.schemaName,
+                  containers
+                );
+                return (
+                  <div
+                    key={index}
+                    className="grid gap-3 rounded-ui-md border border-ui-border bg-ui-surface-subtle p-3 md:grid-cols-[1.1fr_1fr_1.4fr_.7fr_auto]"
+                  >
+                    <Select
+                      value={permission.kind}
+                      onChange={(event) =>
+                        updatePermission(index, {
+                          kind: event.target.value as IntegrationPermissionKind,
+                        })
+                      }
+                      className="ui-control bg-ui-surface"
+                    >
+                      {permissionKinds.map((kind) => (
+                        <option key={kind.value} value={kind.value}>
+                          {kind.label}
+                        </option>
+                      ))}
+                    </Select>
+
+                    <Select
+                      value={permission.schemaName}
+                      onChange={(event) =>
+                        updatePermission(index, {
+                          schemaName: event.target.value,
+                        })
+                      }
+                      className="ui-control bg-ui-surface"
+                    >
+                      <option value="">Schema</option>
+                      {schemaNames.map((schemaName) => (
+                        <option key={schemaName} value={schemaName}>
+                          {schemaName}
+                        </option>
+                      ))}
+                    </Select>
+
+                    {permission.kind === "dynamicRoute" ? (
+                      <Select
+                        value={permission.route || ""}
+                        onChange={(event) =>
+                          updatePermission(index, {
+                            route: event.target.value,
+                          })
+                        }
+                        className="ui-control bg-ui-surface"
+                      >
+                        <option value="">Route</option>
+                        {availableNames.map((routeName) => (
+                          <option key={routeName} value={routeName}>
+                            {routeName}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <Input
+                        value={permission.name || ""}
+                        onChange={(event) =>
+                          updatePermission(index, {
+                            name: event.target.value,
+                          })
+                        }
+                        list={`permission-options-${index}`}
+                        className="ui-control bg-ui-surface"
+                        placeholder={`${permission.kind} name`}
+                      />
+                    )}
+                    {permission.kind !== "dynamicRoute" && (
+                      <datalist id={`permission-options-${index}`}>
+                        {availableNames.map((nameOption) => (
+                          <option key={nameOption} value={nameOption} />
+                        ))}
+                      </datalist>
+                    )}
+
+                    <Select
+                      value={permission.method}
+                      onChange={(event) =>
+                        updatePermission(index, {
+                          method: event.target.value,
+                        })
+                      }
+                      className="ui-control bg-ui-surface"
+                    >
+                      {methods.map((method) => (
+                        <option key={method} value={method}>
+                          {method}
+                        </option>
+                      ))}
+                    </Select>
+
+                    <button
+                      type="button"
+                      onClick={() => removePermission(index)}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-ui-sm text-ui-muted hover:bg-ui-surface hover:text-ui-danger"
+                      title="Remove permission"
+                    >
+                      <FiTrash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-ui-border pt-4">
+              <GenericButton
+                onClick={() => setIsCreateOpen(false)}
+                variant="secondary"
+                size="md"
+              >
+                Cancel
+              </GenericButton>
+              <GenericButton
+                onClick={submitCreate}
+                variant="primary"
+                size="md"
+                disabled={createCredential.isPending}
+                iconLeft={<FiKey className="h-4 w-4" />}
+              >
+                Create credential
+              </GenericButton>
+            </div>
+          </div>
         </WorkspaceDialog>
 
         <WorkspaceDialog
@@ -629,313 +642,344 @@ const IntegrationsContent: React.FC<{ currentProject: { name: string } }> = ({
           title="Create external API credential"
           description="Paste a token from another backend. Saved tokens are encrypted and never shown again."
         >
-            <div className="space-y-5">
-              <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-5">
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="block">
+                <span className="text-xs font-medium text-ui-foreground">
+                  Name
+                </span>
+                <Input
+                  value={externalName}
+                  onChange={(event) => setExternalName(event.target.value)}
+                  className="mt-1 ui-control w-full"
+                  placeholder="Davinci Staging"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-xs font-medium text-ui-foreground">
+                  Auth type
+                </span>
+                <Select
+                  value={externalAuthType}
+                  onChange={(event) =>
+                    setExternalAuthType(event.target.value as ExternalAPIAuthType)
+                  }
+                  className="mt-1 ui-control w-full bg-ui-surface"
+                >
+                  <option value="bearer">Bearer token</option>
+                  <option value="header">Custom header</option>
+                </Select>
+              </label>
+
+              {externalAuthType === "header" && (
                 <label className="block">
                   <span className="text-xs font-medium text-ui-foreground">
-                    Name
+                    Header name
                   </span>
                   <Input
-                    value={externalName}
-                    onChange={(event) => setExternalName(event.target.value)}
+                    value={externalHeaderName}
+                    onChange={(event) =>
+                      setExternalHeaderName(event.target.value)
+                    }
                     className="mt-1 ui-control w-full"
-                    placeholder="Davinci Staging"
+                    placeholder="X-API-Key"
                   />
                 </label>
+              )}
 
-                <label className="block">
-                  <span className="text-xs font-medium text-ui-foreground">
-                    Auth type
-                  </span>
-                  <Select
-                    value={externalAuthType}
-                    onChange={(event) =>
-                      setExternalAuthType(event.target.value as ExternalAPIAuthType)
-                    }
-                    className="mt-1 ui-control w-full bg-ui-surface"
+              <label className="block">
+                <span className="text-xs font-medium text-ui-foreground">
+                  Allowed domain
+                </span>
+                <Input
+                  value={externalAllowedDomains}
+                  onChange={(event) =>
+                    setExternalAllowedDomains(event.target.value)
+                  }
+                  className="mt-1 ui-control w-full"
+                  placeholder="api-staging.davinciboardgame.com"
+                />
+              </label>
+
+              <div className="block md:col-span-2">
+                <label htmlFor="external-api-token" className="text-xs font-medium text-ui-foreground">
+                  External API token
+                </label>
+                <div className="relative mt-1">
+                  <Input
+                    id="external-api-token"
+                    type={showExternalSecret ? "text" : "password"}
+                    value={externalSecret}
+                    onChange={(event) => setExternalSecret(event.target.value)}
+                    className="ui-control w-full pr-10"
+                    placeholder="Token from Davinci or another backend"
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showExternalSecret ? "Hide external API token" : "Show external API token"}
+                    onClick={() => setShowExternalSecret((visible) => !visible)}
+                    className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-ui-muted hover:text-ui-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-focus"
                   >
-                    <option value="bearer">Bearer token</option>
-                    <option value="header">Custom header</option>
-                  </Select>
-                </label>
-
-                {externalAuthType === "header" && (
-                  <label className="block">
-                    <span className="text-xs font-medium text-ui-foreground">
-                      Header name
-                    </span>
-                    <Input
-                      value={externalHeaderName}
-                      onChange={(event) =>
-                        setExternalHeaderName(event.target.value)
-                      }
-                      className="mt-1 ui-control w-full"
-                      placeholder="X-API-Key"
-                    />
-                  </label>
-                )}
-
-                <label className="block">
-                  <span className="text-xs font-medium text-ui-foreground">
-                    Allowed domain
-                  </span>
-                  <Input
-                    value={externalAllowedDomains}
-                    onChange={(event) =>
-                      setExternalAllowedDomains(event.target.value)
-                    }
-                    className="mt-1 ui-control w-full"
-                    placeholder="api-staging.davinciboardgame.com"
-                  />
-                </label>
-
-                <div className="block md:col-span-2">
-                  <label htmlFor="external-api-token" className="text-xs font-medium text-ui-foreground">
-                    External API token
-                  </label>
-                  <div className="relative mt-1">
-                    <Input
-                      id="external-api-token"
-                      type={showExternalSecret ? "text" : "password"}
-                      value={externalSecret}
-                      onChange={(event) => setExternalSecret(event.target.value)}
-                      className="ui-control w-full pr-10"
-                      placeholder="Token from Davinci or another backend"
-                      autoComplete="off"
-                    />
-                    <button
-                      type="button"
-                      aria-label={showExternalSecret ? "Hide external API token" : "Show external API token"}
-                      onClick={() => setShowExternalSecret((visible) => !visible)}
-                      className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-ui-muted hover:text-ui-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-focus"
-                    >
-                      {showExternalSecret ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
-                    </button>
-                  </div>
+                    {showExternalSecret ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+                  </button>
                 </div>
-
-                <label className="block">
-                  <span className="text-xs font-medium text-ui-foreground">
-                    Expires at
-                  </span>
-                  <Input
-                    type="datetime-local"
-                    value={externalExpiresAt}
-                    onChange={(event) =>
-                      setExternalExpiresAt(event.target.value)
-                    }
-                    className="mt-1 ui-control w-full"
-                  />
-                </label>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-ui-border pt-4">
-                <GenericButton
-                  onClick={() => setIsExternalCreateOpen(false)}
-                  variant="secondary"
-                  size="md"
-                >
-                  Cancel
-                </GenericButton>
-                <GenericButton
-                  onClick={submitExternalCreate}
-                  variant="primary"
-                  size="md"
-                  disabled={createExternalCredential.isPending}
-                  iconLeft={<FiKey className="h-4 w-4" />}
-                >
-                  Create external credential
-                </GenericButton>
-              </div>
+              <label className="block">
+                <span className="text-xs font-medium text-ui-foreground">
+                  Expires at
+                </span>
+                <Input
+                  type="datetime-local"
+                  value={externalExpiresAt}
+                  onChange={(event) =>
+                    setExternalExpiresAt(event.target.value)
+                  }
+                  className="mt-1 ui-control w-full"
+                />
+              </label>
             </div>
+
+            <div className="flex justify-end gap-2 border-t border-ui-border pt-4">
+              <GenericButton
+                onClick={() => setIsExternalCreateOpen(false)}
+                variant="secondary"
+                size="md"
+              >
+                Cancel
+              </GenericButton>
+              <GenericButton
+                onClick={submitExternalCreate}
+                variant="primary"
+                size="md"
+                disabled={createExternalCredential.isPending}
+                iconLeft={<FiKey className="h-4 w-4" />}
+              >
+                Create external credential
+              </GenericButton>
+            </div>
+          </div>
         </WorkspaceDialog>
 
-        <Section surface="outlined" className="p-4 sm:p-5">
-          <SectionHeader
-            title={
-              <div className="flex items-center gap-2.5">
-                <span className="flex size-6 items-center justify-center rounded-full bg-[hsl(var(--ui-info-subtle))] text-[hsl(var(--ui-info))]">
-                  <FiArrowUpRight className="h-3.5 w-3.5" />
-                </span>
-                <span className="font-semibold text-ui-foreground">External API credentials</span>
-                <span className="inline-flex items-center rounded-full bg-[hsl(var(--ui-info-subtle))] px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--ui-info))]">
-                  Outbound
-                </span>
-              </div>
-            }
-            description="Tokens from other backends used by workflow call_api steps to make outbound requests."
-          />
-
-          {externalCredentialsLoading ? (
-            <div className="p-8 text-sm text-ui-muted">Loading...</div>
-          ) : externalCredentials.length === 0 ? (
-            <EmptyState title="No external API credentials yet" description="Add a credential when a workflow needs to call another backend." />
-          ) : (
-            <div className="divide-y divide-ui-border">
-              {externalCredentials.map((credential) => {
-                const status = getExternalCredentialStatus(credential);
-                return (
-                  <div key={credential.id} className="px-4 py-3 sm:px-5 sm:py-3.5 transition-colors hover:bg-ui-surface-subtle/40">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-ui-foreground">
-                          {credential.name}
-                        </h3>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                        <Badge variant="info">{credential.scope === "tenant" ? "Tenant shared" : "Project only"}</Badge>
-                        <Badge variant="neutral">
-                          {credential.authType === "header"
-                            ? credential.headerName
-                            : "Authorization: Bearer"}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {credential.scope !== "tenant" && <button
-                          type="button"
-                          onClick={() => revokeExternal(credential)}
-                          disabled={!!credential.revokedAt}
-                          className="inline-flex h-7 items-center gap-1.5 rounded-ui-sm border border-ui-border bg-ui-surface px-2.5 text-xs font-medium text-ui-muted transition-colors hover:border-ui-danger/40 hover:bg-ui-danger-subtle/60 hover:text-ui-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-danger disabled:cursor-not-allowed disabled:opacity-40"
-                          title="Revoke external API credential"
-                          aria-label={`Revoke ${credential.name}`}
-                        >
-                          <FiTrash2 className="h-3.5 w-3.5" />
-                          <span>Revoke</span>
-                        </button>}
-                      </div>
-                    </div>
-
-                    {credential.scope === "tenant" && <p className="mt-2 text-xs text-ui-muted">Tenant administrators manage shared access in External APIs.</p>}
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ui-muted">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-ui-muted select-none">
-                          Credential ID
-                        </span>
-                        <code className="break-all rounded-ui-sm border border-ui-border bg-ui-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ui-foreground">
-                          {credential.id}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => copyCredentialId(credential.id)}
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-ui-sm text-ui-muted hover:bg-ui-surface hover:text-ui-foreground transition-colors"
-                          title="Copy credential id"
-                        >
-                          <FiCopy className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
-                      <span>
-                        Domains <span className="font-medium text-ui-foreground">{credential.allowedDomains.join(", ")}</span>
+        <Tabs value={credentialView} onValueChange={setCredentialView}>
+          <TabsList className="ui-tabs-line" aria-label="Credential direction">
+            <TabsTrigger value="all">All credentials</TabsTrigger>
+            <TabsTrigger value="outbound">Outbound services <span className="ml-1 text-xs text-ui-muted">{externalCredentialsLoading ? "—" : externalCredentials.length}</span>
+            </TabsTrigger>
+            <TabsTrigger value="inbound">Inbound access <span className="ml-1 text-xs text-ui-muted">{isLoading ? "—" : credentials.length}</span>
+            </TabsTrigger>
+          </TabsList>
+          <div className="flex flex-wrap items-center gap-3 py-4">
+            <Input type="search" aria-label="Search credentials" placeholder="Find by name, ID, domain or permission…" className="min-w-0 flex-1" value={credentialSearch} onChange={event => setCredentialSearch(event.target.value)} />
+            <Select searchable={false} className="w-full sm:w-44" aria-label="Credential status" value={credentialStatus} onChange={event => setCredentialStatus(event.target.value)}>
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="expired">Expired</option>
+              <option value="revoked">Revoked</option>
+            </Select>
+          </div>
+          {searching && matchedCount === 0 && !isLoading && !externalCredentialsLoading && !inboundError && !outboundError && <EmptyState title="No matching credentials" description="Try another search or clear the filters to see your credentials." action={<GenericButton variant="outline" onClick={clearCredentialFilters}>Clear filters</GenericButton>} />}
+          <TabsContent value={credentialView} className="space-y-6 py-0">
+            {credentialView !== "inbound" && (!searching || visibleExternal.length > 0 || externalCredentialsLoading || outboundError) && (
+              <Section surface="outlined" className="p-4 sm:p-5">
+                <SectionHeader
+                  title={
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-6 items-center justify-center rounded-full bg-[hsl(var(--ui-info-subtle))] text-[hsl(var(--ui-info))]">
+                        <FiArrowUpRight className="h-3.5 w-3.5" />
                       </span>
-                      <span>
-                        Expires <span className="font-medium text-ui-foreground">{formatDate(credential.expiresAt)}</span>
+                      <span className="font-semibold text-ui-foreground">External API credentials</span>
+                      <span className="inline-flex items-center rounded-full bg-[hsl(var(--ui-info-subtle))] px-2 py-0.5 text-[11px] font-medium text-[hsl(var(--ui-info))]">
+                        Outbound
                       </span>
-                      {credential.lastUsedAt && (
-                        <span>
-                          Last used <span className="font-medium text-ui-foreground">{formatDate(credential.lastUsedAt)}</span>
-                        </span>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Section>
+                  }
+                  description="Tokens from other backends used by workflow call_api steps to make outbound requests."
+                />
 
-        <Section surface="outlined" className="p-4 sm:p-5">
-          <SectionHeader
-            title={
-              <div className="flex items-center gap-2.5">
-                <span className="flex size-6 items-center justify-center rounded-full bg-[hsl(var(--ui-neutral-subtle))] text-ui-muted">
-                  <FiArrowDownLeft className="h-3.5 w-3.5" />
-                </span>
-                <span className="font-semibold text-ui-foreground">Integration credentials</span>
-                <span className="inline-flex items-center rounded-full bg-[hsl(var(--ui-neutral-subtle))] px-2 py-0.5 text-[11px] font-medium text-ui-muted">
-                  Inbound
-                </span>
-              </div>
-            }
-            description="Tokens generated by this app for external systems calling your project."
-          />
-
-          {isLoading ? (
-            <div className="p-8 text-sm text-ui-muted">Loading...</div>
-          ) : credentials.length === 0 ? (
-            <EmptyState title="No integration credentials yet" description="Create a scoped credential for systems that call this project." />
-          ) : (
-            <div className="divide-y divide-ui-border">
-              {credentials.map((credential) => {
-                const status = getCredentialStatus(credential);
-                return (
-                  <div key={credential.id} className="px-4 py-3 sm:px-5 sm:py-3.5 transition-colors hover:bg-ui-surface-subtle/40">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-ui-foreground">
-                          {credential.name}
-                        </h3>
-                        <Badge variant={status.variant}>{status.label}</Badge>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => revoke(credential)}
-                          disabled={!!credential.revokedAt}
-                          className="inline-flex h-7 items-center gap-1.5 rounded-ui-sm border border-ui-border bg-ui-surface px-2.5 text-xs font-medium text-ui-muted transition-colors hover:border-ui-danger/40 hover:bg-ui-danger-subtle/60 hover:text-ui-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-danger disabled:cursor-not-allowed disabled:opacity-40"
-                          title="Revoke credential"
-                          aria-label={`Revoke ${credential.name}`}
-                        >
-                          <FiTrash2 className="h-3.5 w-3.5" />
-                          <span>Revoke</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ui-muted">
-                      <span>Expires <span className="font-medium text-ui-foreground">{formatDate(credential.expiresAt)}</span></span>
-                      {credential.lastUsedAt && (
-                        <span>Last used <span className="font-medium text-ui-foreground">{formatDate(credential.lastUsedAt)}</span></span>
-                      )}
-                    </div>
-
-                    {credential.permissions && credential.permissions.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-2">
-                        {credential.permissions.map((permission, index) => {
-                          const methodBadge = getHttpMethodBadgeTreatment(
-                            permission.method,
-                          );
-                          return (
-                            <div
-                              key={`${credential.id}-${index}`}
-                              className="inline-flex items-center gap-2 rounded-ui-sm border border-ui-border bg-ui-surface px-2.5 py-1 text-xs"
-                            >
-                              <Badge
-                                variant={methodBadge.variant}
-                                className={cn(
-                                  methodBadge.className,
-                                  "px-1.5 py-0.5 text-[10px]",
-                                )}
-                              >
-                                {permission.method}
+                {externalCredentialsLoading ? (
+                  <div className="p-8 text-sm text-ui-muted">Loading...</div>
+                ) : outboundError ? (
+                  <EmptyState role="alert" title="External API credentials could not be loaded" description={externalAPIError(outboundError, "Check your connection and try again.")} action={<GenericButton variant="outline" onClick={() => void refetchExternalCredentials()}>Try again</GenericButton>} />
+                ) : externalCredentials.length === 0 ? (
+                  <EmptyState title="No external API credentials yet" description="Add a credential when a workflow needs to call another backend." />
+                ) : (
+                  <div className="divide-y divide-ui-border">
+                    {visibleExternal.map((credential) => {
+                      const status = getExternalCredentialStatus(credential);
+                      return (
+                        <div key={credential.id} className="px-4 py-3 sm:px-5 sm:py-3.5 transition-colors hover:bg-ui-surface-subtle/40">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-semibold text-ui-foreground">
+                                {credential.name}
+                              </h3>
+                              <Badge variant={status.variant}>{status.label}</Badge>
+                              <Badge variant="info">{credential.scope === "tenant" ? "Tenant shared" : "Project only"}</Badge>
+                              <Badge variant="neutral">
+                                {credential.authType === "header"
+                                  ? credential.headerName
+                                  : "Authorization: Bearer"}
                               </Badge>
-                              <span className="font-mono text-[11px] text-ui-muted">
-                                <span className="text-ui-foreground font-medium">{permission.schemaName}</span>
-                                <span className="mx-1.5 text-ui-muted/40">/</span>
-                                <span className="text-ui-muted">{permission.kind}</span>
-                                <span className="mx-1.5 text-ui-muted/40">/</span>
-                                <span className="text-ui-foreground font-semibold">{getPermissionName(permission)}</span>
-                              </span>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Section>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {credential.scope !== "tenant" && <button
+                                type="button"
+                                onClick={() => revokeExternal(credential)}
+                                disabled={!!credential.revokedAt}
+                                className="inline-flex h-7 items-center gap-1.5 rounded-ui-sm border border-ui-border bg-ui-surface px-2.5 text-xs font-medium text-ui-muted transition-colors hover:border-ui-danger/40 hover:bg-ui-danger-subtle/60 hover:text-ui-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-danger disabled:cursor-not-allowed disabled:opacity-40"
+                                title="Revoke external API credential"
+                                aria-label={`Revoke ${credential.name}`}
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                                <span>Revoke</span>
+                              </button>}
+                            </div>
+                          </div>
 
+                          {credential.scope === "tenant" && <p className="mt-2 text-xs text-ui-muted">Tenant administrators manage shared access in External APIs.</p>}
+                          <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ui-muted">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-ui-muted select-none">
+                                Credential ID
+                              </span>
+                              <code className="break-all rounded-ui-sm border border-ui-border bg-ui-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ui-foreground">
+                                {credential.id}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => copyCredentialId(credential.id)}
+                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-ui-sm text-ui-muted hover:bg-ui-surface hover:text-ui-foreground transition-colors"
+                                title="Copy credential id"
+                              >
+                                <FiCopy className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+
+                            <span>
+                              Domains <span className="font-medium text-ui-foreground">{credential.allowedDomains.join(", ")}</span>
+                            </span>
+                            <span>
+                              Expires <span className="font-medium text-ui-foreground">{formatDate(credential.expiresAt)}</span>
+                            </span>
+                            {credential.lastUsedAt && (
+                              <span>
+                                Last used <span className="font-medium text-ui-foreground">{formatDate(credential.lastUsedAt)}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Section>
+            )}
+
+            {credentialView !== "outbound" && (!searching || visibleInbound.length > 0 || isLoading || inboundError) && (
+              <Section surface="outlined" className="p-4 sm:p-5">
+                <SectionHeader
+                  title={
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-6 items-center justify-center rounded-full bg-[hsl(var(--ui-neutral-subtle))] text-ui-muted">
+                        <FiArrowDownLeft className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="font-semibold text-ui-foreground">Integration credentials</span>
+                      <span className="inline-flex items-center rounded-full bg-[hsl(var(--ui-neutral-subtle))] px-2 py-0.5 text-[11px] font-medium text-ui-muted">
+                        Inbound
+                      </span>
+                    </div>
+                  }
+                  description="Tokens generated by this app for external systems calling your project."
+                />
+
+                {isLoading ? (
+                  <div className="p-8 text-sm text-ui-muted">Loading...</div>
+                ) : inboundError ? (
+                  <EmptyState role="alert" title="Integration credentials could not be loaded" description={externalAPIError(inboundError, "Check your connection and try again.")} action={<GenericButton variant="outline" onClick={() => void refetch()}>Try again</GenericButton>} />
+                ) : credentials.length === 0 ? (
+                  <EmptyState title="No integration credentials yet" description="Create a scoped credential for systems that call this project." />
+                ) : (
+                  <div className="divide-y divide-ui-border">
+                    {visibleInbound.map((credential) => {
+                      const status = getCredentialStatus(credential);
+                      return (
+                        <div key={credential.id} className="px-4 py-3 sm:px-5 sm:py-3.5 transition-colors hover:bg-ui-surface-subtle/40">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-sm font-semibold text-ui-foreground">
+                                {credential.name}
+                              </h3>
+                              <Badge variant={status.variant}>{status.label}</Badge>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => revoke(credential)}
+                                disabled={!!credential.revokedAt}
+                                className="inline-flex h-7 items-center gap-1.5 rounded-ui-sm border border-ui-border bg-ui-surface px-2.5 text-xs font-medium text-ui-muted transition-colors hover:border-ui-danger/40 hover:bg-ui-danger-subtle/60 hover:text-ui-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-danger disabled:cursor-not-allowed disabled:opacity-40"
+                                title="Revoke credential"
+                                aria-label={`Revoke ${credential.name}`}
+                              >
+                                <FiTrash2 className="h-3.5 w-3.5" />
+                                <span>Revoke</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ui-muted">
+                            <span>Expires <span className="font-medium text-ui-foreground">{formatDate(credential.expiresAt)}</span>
+                            </span>
+                            {credential.lastUsedAt && (
+                              <span>Last used <span className="font-medium text-ui-foreground">{formatDate(credential.lastUsedAt)}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {credential.permissions && credential.permissions.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                              {credential.permissions.map((permission, index) => {
+                                const methodBadge = getHttpMethodBadgeTreatment(
+                                  permission.method,
+                                );
+                                return (
+                                  <div
+                                    key={`${credential.id}-${index}`}
+                                    className="inline-flex items-center gap-2 rounded-ui-sm border border-ui-border bg-ui-surface px-2.5 py-1 text-xs"
+                                  >
+                                    <Badge
+                                      variant={methodBadge.variant}
+                                      className={cn(
+                                        methodBadge.className,
+                                        "px-1.5 py-0.5 text-[10px]",
+                                      )}
+                                    >
+                                      {permission.method}
+                                    </Badge>
+                                    <span className="font-mono text-[11px] text-ui-muted">
+                                      <span className="text-ui-foreground font-medium">{permission.schemaName}</span>
+                                      <span className="mx-1.5 text-ui-muted/40">/</span>
+                                      <span className="text-ui-muted">{permission.kind}</span>
+                                      <span className="mx-1.5 text-ui-muted/40">/</span>
+                                      <span className="text-ui-foreground font-semibold">{getPermissionName(permission)}</span>
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Section>
+            )}
+
+          </TabsContent>
+        </Tabs>
         <WorkspaceDialog
           open={Boolean(revokeTarget)}
           onClose={() => setRevokeTarget(null)}
@@ -988,7 +1032,7 @@ const IntegrationsPage: React.FC = () => {
     return <Navigate to="/projects" replace />;
   }
 
-  return <IntegrationsContent currentProject={currentProject} />;
+  return <IntegrationsContent key={`${user?.tenantId}/${user?.projectId}/${user?.email}/${JSON.stringify(user?.roles)}`} currentProject={currentProject} />;
 };
 
 export default IntegrationsPage;

@@ -36,6 +36,7 @@ it('shows allowance, automatic checking and keeps accepted requests queued until
   render(view()); await screen.findByRole('heading', { name: 'example.com' });
   expect(screen.getByText(/1 of 10/)).toBeInTheDocument();
   expect(screen.getByText(/Automatic checks continue/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Add custom domain'}));
   fireEvent.change(screen.getByLabelText('Domain hostname'), { target: { value: 'other.example.com' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add domain' }));
   expect(await screen.findByRole('status')).toHaveTextContent(/queued/i);
@@ -145,4 +146,20 @@ it('does not read domain data for a link belonging to another tenant', () => {
   render(view('/domains?tenantId=another-tenant'));
   expect(screen.getByRole('alert')).toHaveTextContent('Select the linked project');
   expect(state.get).not.toHaveBeenCalled();
+});
+
+it('switches domain inspection without repeating every readiness panel and filters the loaded page', async () => {
+ const second={...domain,id:'second',hostname:'api.example.com',status:'active',operationState:'idle',isPrimary:true};
+ state.get.mockResolvedValue({data:{data:{items:[domain,second],total:2,page:1,limit:100,allowance:{projectLimit:10,tenantLimit:100},platformHostname:'project.platform.com'}}});
+ render(view());await screen.findByRole('heading',{name:'example.com'});
+ expect(screen.queryByRole('heading',{name:'api.example.com'})).not.toBeInTheDocument();
+ await userEvent.click(screen.getByRole('button',{name:/api.example.com/}));expect(screen.getByRole('heading',{name:'api.example.com'})).toBeInTheDocument();
+ await userEvent.type(screen.getByRole('searchbox',{name:'Filter domains on this page'}),'missing');
+ expect(screen.getByText('No domains match these filters.')).toBeInTheDocument();
+ expect(screen.getByRole('heading',{name:'api.example.com'})).toBeInTheDocument();
+});
+it('offers retry without losing domain context when the domain list cannot load',async()=>{
+ state.get.mockRejectedValueOnce({response:{status:503,data:{message:'Unavailable'}}});render(view());
+ await userEvent.click(await screen.findByRole('button',{name:'Try again'}));
+ expect(await screen.findByRole('heading',{name:'example.com'})).toBeInTheDocument();
 });

@@ -8,21 +8,21 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
   --vb-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --vb-sidebar: #f6f7f9;
-  --vb-surface: #ffffff;
+  --vb-sidebar: hsl(var(--ui-navigation, 240 8% 97%));
+  --vb-surface: hsl(var(--ui-surface, 0 0% 100%));
   --vb-canvas: #e8ebf1;
   --vb-canvas-dot: #c6cdd9;
   --vb-canvas-frame: #ffffff;
-  --vb-border: #e3e6ec;
+  --vb-border: hsl(var(--ui-border, 240 6% 90%));
   --vb-border-strong: #cfd4dd;
-  --vb-text: #1c2230;
-  --vb-text-muted: #6b7484;
+  --vb-text: hsl(var(--ui-foreground, 240 3% 12%));
+  --vb-text-muted: hsl(var(--ui-muted-foreground, 240 3% 43%));
   --vb-text-subtle: #98a1b1;
-  --vb-accent: #0f766e;
-  --vb-accent-strong: #115e59;
-  --vb-accent-soft: #f0fdfa;
+  --vb-accent: hsl(var(--ui-primary, 210 100% 42%));
+  --vb-accent-strong: hsl(var(--ui-primary-active, 210 100% 35%));
+  --vb-accent-soft: hsl(var(--ui-primary-soft, 210 100% 96%));
   --vb-accent-ring: rgb(15 118 110 / 22%);
-  --vb-danger: #c53030;
+  --vb-danger: hsl(var(--ui-danger, 358 72% 46%));
   --vb-toolbar: #15192b;
   --vb-toolbar-border: rgb(255 255 255 / 8%);
   --vb-radius: 6px;
@@ -426,6 +426,7 @@ select.vb-field__control {
 }
 
 .vb-toolbar__identity h1 {
+  color: inherit;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -2556,3 +2557,9 @@ select.vb-field__control {
   transform-origin: top left;
   width: 200%;
 }
+
+.visual-builder__preview-bar { position:sticky; top:0; z-index:100; display:flex; align-items:center; gap:10px; padding:10px 16px; background:hsl(var(--ui-surface)); color:hsl(var(--ui-foreground)); border-bottom:1px solid hsl(var(--ui-border)); font:12px var(--ui-font-sans); }
+.visual-builder__preview-bar > span { margin-right:auto; font-weight:600; }
+.visual-builder__preview-bar button { padding:6px 10px; border:1px solid hsl(var(--ui-border)); border-radius:var(--ui-radius-md); }
+.visual-builder__preview-bar kbd { color:hsl(var(--ui-muted-foreground)); }
+.visual-builder__preview-bar button:focus-visible { outline:2px solid hsl(var(--ui-focus)); outline-offset:2px; }

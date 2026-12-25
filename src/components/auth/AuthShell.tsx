@@ -1,45 +1,36 @@
-import type { ReactNode } from "react";
-
-interface AuthShellProps {
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-}
-
+import type { ReactNode } from 'react';
+import { FiDatabase, FiGrid, FiZap } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
+import { Logo } from '../Logo';
+import '../../styles/auth.css';
+interface AuthShellProps { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }
 export function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
-  return (
-    <main className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-ui-page px-4 py-10 font-ui sm:px-6 sm:py-14">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-240px] h-[560px] w-[860px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(0_113_227/0.10),transparent)] blur-2xl" />
-        <div className="absolute bottom-[-280px] right-[-140px] h-[520px] w-[520px] rounded-full bg-[radial-gradient(closest-side,rgb(120_120_128/0.14),transparent)] blur-2xl" />
+  const { t } = useTranslation();
+  return <main className="ui-auth font-ui">
+    <aside className="ui-auth__context" aria-label={t('About AutoTable')}>
+      <div className="ui-auth__brand">
+        <Logo size={34} />
+        <strong>AutoTable</strong>
+        <span className="ui-auth__console">{t('Console')}</span>
       </div>
-
-      <div className="relative mx-auto w-full max-w-[400px]">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex size-12 items-center justify-center rounded-[15px] bg-ui-ink shadow-ui-button" aria-hidden="true">
-            <svg className="size-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.4}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-          <h1 className="mt-5 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ui-foreground">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="mt-2 max-w-sm text-sm leading-6 text-ui-muted">{subtitle}</p>
-          )}
-        </div>
-
-        <div className="mt-7 animate-fade-up rounded-ui-2xl border border-ui-border/80 bg-ui-surface/90 p-6 shadow-ui-dialog backdrop-blur-xl sm:p-8">
-          {children}
-        </div>
-
-        {footer && (
-          <div className="mt-6 text-center text-xs leading-5 text-ui-muted">
-            {footer}
-          </div>
-        )}
+      <div className="ui-auth__intro">
+        <p>{t('FROM DATA TO APPLICATION')}</p>
+        <h2>{t('The workspace behind your business.')}</h2>
+        <div className="ui-auth__capabilities">{[{ icon: FiDatabase, title: t('Model your data'), description: t('Define collections, relationships and access rules.') }, { icon: FiZap, title: t('Connect your operations'), description: t('Configure endpoints, workflows and pipelines.') }, { icon: FiGrid, title: t('Build your applications'), description: t('Create pages and reusable visual components.') }].map(item =>
+          <div key={item.title}>
+            <item.icon aria-hidden="true" />
+            <span>
+              <strong>{item.title}</strong>
+              <small>{item.description}</small>
+            </span>
+          </div>)}</div>
       </div>
-    </main>
-  );
+      <p className="ui-auth__footnote">{t('Your tenants, projects and applications. One connected workspace.')}</p>
+    </aside>
+    <section className="ui-auth__panel" aria-labelledby="auth-title">
+      <div className="ui-auth__body">
+        <p className="ui-auth__eyebrow">AutoTable Console</p>
+        <h1 id="auth-title">{title}</h1>{subtitle && <p className="ui-auth__subtitle">{subtitle}</p>}<div className="ui-auth__form">{children}</div>{footer && <div className="ui-auth__legal">{footer}</div>}</div>
+    </section>
+  </main>;
 }

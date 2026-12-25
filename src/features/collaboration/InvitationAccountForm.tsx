@@ -21,7 +21,7 @@ export function InvitationAccountForm({
   const [email, setEmail] = useState(''),
     [name, setName] = useState(''),
     [password, setPassword] = useState('');
-  return <form className="space-y-3" onSubmit={e => {
+  return <form className="space-y-4 border-t border-ui-border pt-5" onSubmit={e => {
     e.preventDefault();
     onSubmit({
       email,
@@ -29,9 +29,22 @@ export function InvitationAccountForm({
       password
     });
   }}>
- {mode === 'existing' ? <><Label htmlFor="join-email">{t('Email')}</Label><Input id="join-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></> : <><Label htmlFor="join-name">{t('Name')}</Label><Input id="join-name" required maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></>}
- <Label htmlFor="join-password">{t('Password')}</Label><Input id="join-password" type="password" required minLength={mode === 'new' ? 8 : undefined} maxLength={72} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
- <GenericButton type="submit" disabled={busy}>{t(mode === 'new' ? 'Create account and join' : 'Verify account')}</GenericButton>
- {mode === 'existing' && <p>{t('Use your existing password. Invitations cannot reset passwords or recover accounts. If your account has no password, contact support through your normal account recovery process.')}</p>}
- </form>;
+    {mode === 'existing' ? (
+      <div className="space-y-2">
+        <Label htmlFor="join-email">{t('Email')}</Label>
+        <Input id="join-email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+      </div>
+    ) : (
+      <div className="space-y-2">
+        <Label htmlFor="join-name">{t('Name')}</Label>
+        <Input id="join-name" required maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
+      </div>
+    )}
+    <div className="space-y-2">
+      <Label htmlFor="join-password">{t('Password')}</Label>
+      <Input id="join-password" type="password" required minLength={mode === 'new' ? 8 : undefined} maxLength={72} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
+    </div>
+    <GenericButton type="submit" fullWidth disabled={busy}>{t(mode === 'new' ? 'Create account and join' : 'Verify account')}</GenericButton>
+    {mode === 'existing' && <p className="text-xs leading-5 text-ui-muted">{t('Use your existing password. Invitations cannot reset passwords or recover accounts. If your account has no password, contact support through your normal account recovery process.')}</p>}
+  </form>;
 }

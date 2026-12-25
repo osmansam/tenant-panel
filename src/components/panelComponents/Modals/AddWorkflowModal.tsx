@@ -318,7 +318,7 @@ export const AddWorkflowModal: React.FC<AddWorkflowModalProps> = ({
               placeholder="30"
             />
 
-            <div className="space-y-3 rounded-lg bg-ui-surface-subtle p-3">
+            <div className="space-y-3 rounded-ui-lg border border-ui-border px-3.5 py-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <label className="text-sm font-medium text-ui-foreground">{t("Cache Results")}</label>
@@ -373,7 +373,7 @@ export const AddWorkflowModal: React.FC<AddWorkflowModalProps> = ({
               ["Stop On Error", "Stop workflow execution when a step fails", "stopOnError"],
               ["Run In Transaction", "Run write workflow steps in a transaction", "runInTransaction"],
             ].map(([label, description, key]) => (
-              <div key={key} className="flex items-center justify-between rounded-lg bg-ui-surface-subtle p-3">
+              <div key={key} className="flex items-center justify-between rounded-ui-lg border border-ui-border px-3.5 py-3">
                 <div>
                   <label className="text-sm font-medium text-ui-foreground">{t(label)}</label>
                   <p className="text-xs text-ui-muted">{t(description)}</p>
