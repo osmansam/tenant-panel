@@ -72,6 +72,57 @@ const selectAction = async (user: ReturnType<typeof userEvent.setup>, name: stri
 };
 
 describe("PageDesigner actions tab", () => {
+  it.each([false, true])("persists default bulk actions when creating a schema table (bulk settings visited first: %s)", async (visitBulkFirst) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const empty = structuredClone(sections);
+    empty[0].cells[0].components = [];
+    render(<PageDesigner sections={empty} onChange={onChange} />);
+    await user.click(screen.getByRole("button", { name: /^Section 1/i }));
+    await user.click(screen.getByTitle("Add component"));
+    if (visitBulkFirst) await user.click(screen.getByRole("button", { name: "Bulk Actions" }));
+    await user.click(screen.getByRole("tab", { name: "Data source" }));
+    await user.click(screen.getByRole("combobox", { name: "Schema Name" }));
+    await user.click(screen.getByRole("option", { name: "products" }));
+    await user.click(screen.getByRole("button", { name: "Add Component" }));
+    const saved = onChange.mock.lastCall![0][0].cells[0].components[0].table;
+    expect(saved.bulkActions?.edit).toEqual(expect.objectContaining({ enabled: true, kind: "update" }));
+    expect(saved.bulkActions?.delete).toEqual(expect.objectContaining({ enabled: true, kind: "delete" }));
+    expect(saved.bulkActions.edit.formFields.map((field: { formKey: string }) => field.formKey)).toEqual(["title", "status"]);
+  });
+
+  it("saves the displayed default for a missing bulk action without replacing a disabled custom action", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const configured = structuredClone(sections);
+    configured[0].cells[0].components[0].table = {
+      bulkActions: { edit: { kind: "update", enabled: false, label: "Custom selected edit", formFields: [{ formKey: "status", type: "text" }] } },
+    };
+    render(<PageDesigner sections={configured} onChange={onChange} />);
+    await user.click(screen.getByRole("button", { name: /^Section 1/i }));
+    await user.click(screen.getByTitle("Edit Component"));
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    const saved = onChange.mock.lastCall![0][0].cells[0].components[0].table.bulkActions;
+    expect(saved.edit).toEqual(expect.objectContaining({ enabled: false, label: "Custom selected edit", formFields: [expect.objectContaining({ formKey: "status" })] }));
+    expect(saved.delete).toEqual(expect.objectContaining({ enabled: true, kind: "delete" }));
+  });
+
+  it("preserves both explicitly disabled bulk actions when saving without visiting their settings", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const configured = structuredClone(sections);
+    configured[0].cells[0].components[0].table = {
+      bulkActions: { edit: { kind: "update", enabled: false }, delete: { kind: "delete", enabled: false } },
+    };
+    render(<PageDesigner sections={configured} onChange={onChange} />);
+    await user.click(screen.getByRole("button", { name: /^Section 1/i }));
+    await user.click(screen.getByTitle("Edit Component"));
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+    const saved = onChange.mock.lastCall![0][0].cells[0].components[0].table.bulkActions;
+    expect(saved.edit.enabled).toBe(false);
+    expect(saved.delete.enabled).toBe(false);
+  });
+
   it("preserves relation group edits and row rules across settings tabs and saves their order", async () => {
     activeContainer = { ...container, fields: [...fields, { name: "links", type: "array" }, { name: "otherLinks", type: "array" }] };
     const user = userEvent.setup();

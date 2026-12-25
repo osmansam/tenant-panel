@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { FiLayout } from "react-icons/fi";
 import type { GridSection } from "../../types/page";
 import { useGetContainers } from "../../utils/api/container";
@@ -14,9 +14,14 @@ import { SectionList } from "./SectionList";
 import { useDesignerPersistence } from "./useDesignerPersistence";
 import { useDesignerState } from "./useDesignerState";
 import { useSectionDrag } from "./useSectionDrag";
+import { appendDashboardCell } from "../../dashboardBlocks/templates";
 
 const VisualSectionPreview = lazy(
   () => import("../../visualBuilder/VisualSectionPreview"),
+);
+
+const DashboardTemplateDialog = lazy(() =>
+  import("./DashboardTemplateDialog").then((module) => ({ default: module.DashboardTemplateDialog })),
 );
 
 export interface PageDesignerProps {
@@ -71,7 +76,8 @@ export const PageDesigner: React.FC<PageDesignerProps> = ({
     onReorderPageSections,
   });
 
-  const { commitComponent } = useDesignerPersistence({
+  const [showTemplates, setShowTemplates] = useState(false);
+  const { commitComponent, commitSections } = useDesignerPersistence({
     sections,
     runtimePage: state.runtimePage,
     onChange,
@@ -165,7 +171,7 @@ export const PageDesigner: React.FC<PageDesignerProps> = ({
             onUpdateSection={(updates) =>
               state.updateSection(state.selectedSection!, updates)
             }
-            onAddCell={() => state.addCell(state.selectedSection!)}
+            onAddCell={(position) => state.addCell(state.selectedSection!, position)}
             onAddCellWithExcel={() =>
               state.openCellExcelUpload(state.selectedSection!)
             }
@@ -179,6 +185,16 @@ export const PageDesigner: React.FC<PageDesignerProps> = ({
               state.deleteComponent(state.selectedSection!, cellId, componentId)
             }
             onCommitComponent={commitComponent}
+            onAddDashboardBlock={(component) =>
+              commitSections(
+                sections.map((section, index) =>
+                  index === state.selectedSection
+                    ? appendDashboardCell(section, component)
+                    : section,
+                ),
+              )
+            }
+            onOpenDashboardTemplates={() => setShowTemplates(true)}
             onAddPageFilter={(cellId) =>
               state.setFilterModal({ cellId, filter: null })
             }
@@ -205,11 +221,33 @@ export const PageDesigner: React.FC<PageDesignerProps> = ({
                   ? "Add the first section to define the page grid."
                   : "Select a section in the structure panel to edit its layout and components."}
               </p>
+              <GenericButton
+                variant="outline"
+                size="sm"
+                className="mx-auto mt-4"
+                iconLeft={<FiLayout size={15} />}
+                onClick={() => setShowTemplates(true)}
+              >
+                Use a dashboard template
+              </GenericButton>
             </div>
           </div>
         )}
       </main>
 
+      {showTemplates && (
+        <Suspense fallback={null}>
+          <DashboardTemplateDialog
+            onClose={() => setShowTemplates(false)}
+            onAdd={(section) => {
+              onChange([...sections, section]);
+              state.setSelectedVisualId(null);
+              state.setSelectedSection(sections.length);
+              setShowTemplates(false);
+            }}
+          />
+        </Suspense>
+      )}
       <CellExcelUploadModal
         isOpen={state.showExcelUploadModal}
         onClose={() => state.setShowExcelUploadModal(false)}

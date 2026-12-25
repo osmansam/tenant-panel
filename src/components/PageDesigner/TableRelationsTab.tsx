@@ -24,17 +24,36 @@ export function TableRelationsTab({
   moveGeneratedRelationColumns,
   removeGeneratedRelationColumns,
 }: TableRelationsTabProps) {
+  const groups = tableConfig.generatedRelationColumns || [];
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={addGeneratedRelationColumns}
-        className="inline-flex items-center gap-2 rounded-lg border border-ui-border bg-ui-active-subtle px-3 py-2 text-sm font-semibold text-ui-foreground hover:bg-ui-active-subtle"
-      >
-        <FiPlus size={14} />
-        Add generated relation group
-      </button>
-      {(tableConfig.generatedRelationColumns || []).map(
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <span className="block text-xs font-semibold uppercase tracking-wide text-ui-foreground">
+            Generated Relation Columns
+          </span>
+          <p className="mt-1 text-xs text-ui-muted">
+            Automatically generate columns from a related schema&apos;s records.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={addGeneratedRelationColumns}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-ui-md border border-ui-border bg-ui-surface px-3 text-xs font-medium text-ui-foreground shadow-ui-sm transition-colors hover:bg-ui-surface-subtle"
+        >
+          <FiPlus size={14} />
+          Add generated relation group
+        </button>
+      </div>
+      {groups.length === 0 && (
+        <div className="rounded-xl border border-dashed border-ui-border bg-ui-surface-subtle/40 px-5 py-8 text-center">
+          <p className="text-sm font-medium text-ui-foreground">No generated relation columns yet</p>
+          <p className="mt-1 text-xs text-ui-muted">
+            Add a relation group to expand records from a linked collection into dynamic table columns.
+          </p>
+        </div>
+      )}
+      {groups.map(
         (group, groupIndex) => {
           const sourceFields = getLookupFieldOptions(
             group.sourceSchemaName,

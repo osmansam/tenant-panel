@@ -90,7 +90,7 @@ export function TableActionsTab({
                                       <div
                                         role="group"
                                         aria-label="Add Button"
-                                        className="space-y-4 border border-ui-border bg-ui-active-subtle/60 rounded-xl overflow-hidden"
+                                        className="space-y-4 border border-ui-border bg-ui-surface-subtle/40 rounded-xl overflow-hidden"
                                       >
                                         <div className="flex items-center justify-between gap-3 px-4 py-3">
                                           <div className="flex flex-1 items-center gap-2 text-left">

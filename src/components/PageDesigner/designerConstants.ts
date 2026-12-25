@@ -394,19 +394,30 @@ export type TableSettingsTab =
   | "bulkActions"
   | "filterInputs"
   | "relations"
-  | "toggles";
+  | "toggles"
+  | "appearance";
 
-export const TABLE_SETTINGS_TABS: { value: TableSettingsTab; label: string }[] = [
-  { value: "display", label: "Display" },
-  { value: "request", label: "Request" },
-  { value: "columns", label: "Columns" },
-  { value: "links", label: "Links" },
-  { value: "cellClasses", label: "Cell Classes" },
-  { value: "rows", label: "Row Classes" },
-  { value: "nestedRows", label: "Nested Rows" },
-  { value: "actions", label: "Actions" },
-  { value: "bulkActions", label: "Bulk Actions" },
-  { value: "filterInputs", label: "Filter Inputs" },
-  { value: "relations", label: "Generated Relation Columns" },
-  { value: "toggles", label: "Display Toggles" },
+export type TableSettingsGroup = "General" | "Data" | "Actions & Links" | "Conditional Styling";
+
+export const TABLE_SETTINGS_TABS: { value: TableSettingsTab; label: string; group: TableSettingsGroup }[] = [
+  { value: "display", label: "Display", group: "General" },
+  { value: "appearance", label: "Appearance", group: "General" },
+  { value: "toggles", label: "Display Toggles", group: "General" },
+  { value: "columns", label: "Columns", group: "Data" },
+  { value: "request", label: "Request", group: "Data" },
+  { value: "filterInputs", label: "Filter Inputs", group: "Data" },
+  { value: "nestedRows", label: "Nested Rows", group: "Data" },
+  { value: "relations", label: "Generated Relation Columns", group: "Data" },
+  { value: "actions", label: "Actions", group: "Actions & Links" },
+  { value: "bulkActions", label: "Bulk Actions", group: "Actions & Links" },
+  { value: "links", label: "Links", group: "Actions & Links" },
+  { value: "rows", label: "Row Classes", group: "Conditional Styling" },
+  { value: "cellClasses", label: "Cell Classes", group: "Conditional Styling" },
+];
+
+export const TABLE_SETTINGS_GROUPS: readonly TableSettingsGroup[] = [
+  "General",
+  "Data",
+  "Actions & Links",
+  "Conditional Styling",
 ];

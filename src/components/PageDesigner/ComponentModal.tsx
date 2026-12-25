@@ -10,7 +10,8 @@ import { TableTogglesTab } from "./TableTogglesTab";
 import { TableNestedRowsTab } from "./TableNestedRowsTab";
 import { TableColumnsTab } from "./TableColumnsTab";
 import { TableRequestTab } from "./TableRequestTab";
-import { CHART_TYPES, DEFAULT_RELATION_MATRIX, CHART_SPECIFIC_OPTIONS, resizeInfoBlockItems, resizeDistributionBlockItems, createInfoBlockColorRule, EMPTY_GROUP_BY, LINK_TYPES, getDefaultActionsForSource, TableSettingsTab, TABLE_SETTINGS_TABS } from "./designerConstants";
+import { ThemeEditor } from "./ThemeEditor";
+import { CHART_TYPES, DEFAULT_RELATION_MATRIX, CHART_SPECIFIC_OPTIONS, resizeInfoBlockItems, resizeDistributionBlockItems, createInfoBlockColorRule, EMPTY_GROUP_BY, LINK_TYPES, getDefaultActionsForSource, TableSettingsTab, TABLE_SETTINGS_GROUPS, TABLE_SETTINGS_TABS } from "./designerConstants";
 import { cleanTableConfig, cleanFormConfig } from "./designerConfigCleaners";
 import { inferPipelineOutputFields, extractPipelineParams, extractWorkflowParams, schemaFieldNames, inferWorkflowOutputFields } from "./designerSourceInference";
 import { buildTableColumnsFromFields, flattenFormFields, buildDefaultFormConfig, buildFilterPanelInputsFromFields, buildDefaultCreateAction, buildDefaultBulkEditAction, buildDefaultBulkDeleteAction, hydrateSchemaEditActionFields, hydrateSchemaAddButton, buildTableColumnsFromNames } from "./designerFieldDefaults";
@@ -23,7 +24,7 @@ import { createPortal } from "react-dom";
 import { useModalFocus } from "../../hooks/useModalFocus";
 import { useTranslation } from "react-i18next";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
-import { Input, Select, Textarea } from "../ui";
+import { Input, Select, Switch, Textarea } from "../ui";
 import { ComponentBlock, DistributionBlockItemConfig, DistributionBlocksConfig, FormComponentConfig, GroupBy, InfoBlockColorRule, InfoBlockItemConfig, InfoBlocksConfig, InfoBlocksSource, GeneratedRelationColumnsConfig, JsonValue, LinkType, RelationMatrixConfig, RowClassConfig, TabPanelTab, TableActionConfig, TableActionFormFieldConfig, TableColumnConfig, TableComponentConfig, TableFilterPanelInputConfig, TableToggleConfig, ToggleRequestEffect } from "../../types/page";
 import { ContainerModel } from "../../utils/api/container";
 import type { ComponentBlock as RuntimeComponentBlock, PageModel as RuntimePageModel, ParameterBinding as RuntimeParameterBinding } from "../../utils/api/page";
@@ -159,6 +160,12 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
   >(resizeDistributionBlockItems(3, []));
   const [activeTableSettingsTab, setActiveTableSettingsTab] =
     useState<TableSettingsTab>("display");
+  const [activeComponentTab, setActiveComponentTab] = useState<
+    "general" | "source" | "outputs"
+  >("general");
+  const [activeWorkspaceArea, setActiveWorkspaceArea] = useState<
+    "component" | "table"
+  >("component");
   const tableActionSettingsId = React.useId();
   const [activeActionEditorId, setActiveActionEditorId] = useState("add");
   const [activeAddButtonFieldIndex, setActiveAddButtonFieldIndex] = useState(0);
@@ -1138,7 +1145,14 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
         ...(tableSourceType === "workflow" && { workflowName }),
         ...(parsedParams && { params: parsedParams }),
       };
-      component.table = cleanTableConfig(tableConfig);
+      // Persist the defaults shown by the editor even if Bulk Actions was never opened.
+      const configuredTable = tableSourceType === "schema"
+        ? ensureDesignerTableBulkActions(tableConfig, {
+            edit: buildDefaultBulkEditAction(selectedFields),
+            delete: buildDefaultBulkDeleteAction(),
+          })
+        : tableConfig;
+      component.table = cleanTableConfig(configuredTable);
       const tableErrors = validateTableFilterRules(component.table);
       if (tableErrors.length) {
         setSaveError(tableErrors[0]);
@@ -2765,22 +2779,31 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
         onClick={requestClose}
         className="absolute inset-0 cursor-default"
       />
-      <div id={dialogId} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={isSaving} tabIndex={-1} className="relative bg-ui-surface rounded-2xl border border-ui-border shadow-ui-lg w-[min(96vw,1440px)] max-h-[94vh] overflow-hidden flex flex-col animate-scale-in">
+      <div id={dialogId} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={isSaving} tabIndex={-1} className={`relative bg-ui-surface rounded-2xl border border-ui-border shadow-ui-lg w-[min(96vw,1440px)] ${componentType === "table" ? "h-[88vh]" : "max-h-[94vh]"} overflow-hidden flex flex-col animate-scale-in`}>
         {/* Modal Header */}
-        <div className="flex shrink-0 items-center justify-between px-6 py-4 border-b border-ui-border bg-ui-surface">
-          <div>
-            <h3 id={titleId} className="text-base font-semibold text-ui-foreground">
-              {fixedComponentType === "table"
-                ? editingComponent
-                  ? "Edit Table"
-                  : "Add Table"
-                : editingComponent
-                  ? "Edit Component"
-                  : "Add Component"}
-            </h3>
-            <p className="text-xs text-ui-muted mt-0.5">
-              Configure the component settings and data binding
-            </p>
+        <div className="flex shrink-0 items-center justify-between gap-4 px-6 py-3.5 border-b border-ui-border bg-ui-surface">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div>
+              <h3 id={titleId} className="text-base font-semibold text-ui-foreground">
+                {fixedComponentType === "table"
+                  ? editingComponent
+                    ? "Edit Table"
+                    : "Add Table"
+                  : editingComponent
+                    ? "Edit Component"
+                    : "Add Component"}
+              </h3>
+              <p className="text-xs text-ui-muted mt-0.5">
+                Configure the component settings and data binding
+              </p>
+            </div>
+            {componentType === "table" && schemaName && (
+              <div className="flex items-center gap-1.5 rounded-full border border-ui-border bg-ui-surface-subtle px-3 py-1 text-xs text-ui-muted">
+                <span className="font-mono font-medium text-ui-foreground">{schemaName}</span>
+                <span aria-hidden="true">·</span>
+                <span>{tableConfig.columns?.length || 0} columns</span>
+              </div>
+            )}
           </div>
           <button
             onClick={requestClose}
@@ -2807,14 +2830,142 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
         {/* Modal Body */}
         <div
           data-testid="component-modal-body"
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-5 bg-ui-surface-subtle/50"
+          className={
+            componentType === "table"
+              ? "min-h-0 min-w-0 flex-1 overflow-hidden flex flex-col bg-ui-surface"
+              : "min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-5 bg-ui-surface-subtle/50"
+          }
         >
           <fieldset
             ref={(element) => element?.toggleAttribute("inert", isSaving)}
             disabled={isSaving}
-            className="min-w-0 border-0 p-0 m-0"
+            className={
+              componentType === "table"
+                ? "flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row border-0 p-0 m-0"
+                : "min-w-0 border-0 p-0 m-0"
+            }
           >
-            <div className="space-y-5">
+            {componentType === "table" && (
+              <nav
+                aria-label="Table editor navigation"
+                className="w-full lg:w-[244px] shrink-0 border-b lg:border-b-0 lg:border-r border-ui-border bg-ui-surface-subtle/40 p-2.5 overflow-y-auto space-y-2.5"
+              >
+                <div className="space-y-0.5">
+                  <div className="px-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+                    Component
+                  </div>
+                  <div role="tablist" aria-label="Component settings" className="space-y-0.5">
+                    {(
+                      [
+                        { value: "general", label: "General", badge: null },
+                        { value: "source", label: "Data source", badge: schemaName ? "Set" : null },
+                        { value: "outputs", label: "Outputs", badge: runtimeOutputs.length || null },
+                      ] as const
+                    ).map((item) => {
+                      const selected =
+                        activeWorkspaceArea === "component" &&
+                        activeComponentTab === item.value;
+                      return (
+                        <button
+                          key={item.value}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          aria-label={item.label}
+                          onClick={() => {
+                            setActiveComponentTab(item.value);
+                            setActiveWorkspaceArea("component");
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-ui-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                            selected
+                              ? "bg-ui-surface text-ui-foreground font-semibold border border-ui-border shadow-ui-sm"
+                              : "text-ui-muted hover:bg-ui-surface/80 hover:text-ui-foreground border border-transparent"
+                          }`}
+                        >
+                          <span className="truncate">{item.label}</span>
+                          {item.badge !== null && (
+                            <span
+                              aria-hidden="true"
+                              className="shrink-0 rounded-full bg-ui-border/60 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ui-muted"
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="border-t border-ui-border pt-2.5 space-y-2.5">
+                  {TABLE_SETTINGS_GROUPS.map((group) => {
+                    const groupTabs = TABLE_SETTINGS_TABS.filter((tab) => tab.group === group);
+                    const badgeFor = (tab: TableSettingsTab): string | number | null => {
+                      switch (tab) {
+                        case "columns": return tableConfig.columns?.length || null;
+                        case "appearance": return tableConfig.theme ? "Custom" : null;
+                        case "filterInputs": return tableConfig.filterPanel?.inputs?.length || null;
+                        case "actions": return (tableConfig.actions?.length || 0) + (tableConfig.addButton ? 1 : 0) || null;
+                        case "bulkActions": return tableConfig.bulkActions?.edit || tableConfig.bulkActions?.delete ? "On" : null;
+                        case "links": return (tableConfig.columns || []).filter((col) => col.link).length || null;
+                        case "rows": return tableConfig.rows?.className?.length || null;
+                        case "cellClasses": return (tableConfig.columns || []).filter((col) => col.cellClassName?.length).length || null;
+                        case "nestedRows": return tableConfig.nestedRows?.enabled || tableConfig.arraySource?.enabled ? "On" : null;
+                        case "relations": return tableConfig.generatedRelationColumns?.length || null;
+                        case "toggles": return tableConfig.toggles?.length || null;
+                        default: return null;
+                      }
+                    };
+                    return (
+                      <div key={group} className="space-y-0.5">
+                        <div className="px-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-ui-muted">
+                          {group}
+                        </div>
+                        {groupTabs.map((tab) => {
+                          const badge = badgeFor(tab.value);
+                          const selected =
+                            activeWorkspaceArea === "table" &&
+                            activeTableSettingsTab === tab.value;
+                          return (
+                            <button
+                              key={tab.value}
+                              type="button"
+                              aria-label={tab.label}
+                              onClick={() => {
+                                setActiveTableSettingsTab(tab.value);
+                                setActiveWorkspaceArea("table");
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-ui-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                                selected
+                                  ? "bg-ui-surface text-ui-foreground font-semibold border border-ui-border shadow-ui-sm"
+                                  : "text-ui-muted hover:bg-ui-surface/80 hover:text-ui-foreground border border-transparent"
+                              }`}
+                            >
+                              <span className="truncate">{tab.label}</span>
+                              {badge !== null && (
+                                <span
+                                  aria-hidden="true"
+                                  className="shrink-0 rounded-full bg-ui-border/60 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ui-muted"
+                                >
+                                  {badge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </nav>
+            )}
+            <div
+              className={
+                componentType === "table"
+                  ? "min-h-0 min-w-0 flex-1 overflow-y-auto p-6 space-y-5 bg-ui-surface"
+                  : "space-y-5"
+              }
+            >
             {bindingIssues.some((issue) => !issue.parameter) && (
               <div className="space-y-1 rounded-lg border border-ui-danger/30 bg-ui-danger-subtle p-3">
                 {bindingIssues
@@ -2832,10 +2983,14 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
 
             {componentType === "custom" && <VisualComponentPicker selection={visualSelection} onChange={setVisualSelection} />}
             {/* Component Type */}
+            {(componentType !== "table" || activeWorkspaceArea === "component") && (
             <EditorSectionTabs
               label="Component settings"
               tabbed={componentType === "table"}
-              className="rounded-xl border border-ui-border bg-ui-surface p-5 shadow-ui-sm"
+              value={componentType === "table" ? activeComponentTab : undefined}
+              onValueChange={(next) => setActiveComponentTab(next as "general" | "source" | "outputs")}
+              hideTabs={componentType === "table"}
+              className={componentType === "table" ? "" : "rounded-xl border border-ui-border bg-ui-surface p-5 shadow-ui-sm"}
               contentClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
               sections={[
                 {
@@ -3352,6 +3507,7 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
                 },
               ]}
             />
+            )}
 
             {componentType === "relationMatrix" && (
               <div className="space-y-5 rounded-2xl border border-ui-border bg-white p-5 shadow-sm">
@@ -3453,52 +3609,32 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
             {(componentType !== "tabPanel" || componentType === "tabPanel") && (
               <>
                 {/* Table Configuration */}
-                {componentType === "table" && (
-                  <div className="rounded-xl border border-ui-border bg-ui-surface shadow-ui-sm overflow-hidden">
-                    <div className="flex items-center justify-between gap-4 border-b border-ui-border bg-ui-surface-subtle/60 px-5 py-3.5">
-                      <div>
+                {componentType === "table" && activeWorkspaceArea === "table" && (
+                  <div className="space-y-4">
+                    {(activeTableSettingsTab === "appearance" ||
+                      activeTableSettingsTab === "links" ||
+                      activeTableSettingsTab === "cellClasses") && (
+                      <div className="border-b border-ui-border pb-3">
                         <h4 className="text-sm font-semibold text-ui-foreground">
-                          Table Settings
+                          {TABLE_SETTINGS_TABS.find((t) => t.value === activeTableSettingsTab)?.label}
                         </h4>
                         <p className="text-xs text-ui-muted mt-0.5">
-                          Configure column labels, links, cell classes, filters,
-                          actions, and rows for this table component.
+                          {activeTableSettingsTab === "appearance"
+                            ? "Override the page theme, mode, density, or colors for this table."
+                            : activeTableSettingsTab === "links"
+                              ? "Turn column values into clickable internal or external links."
+                              : "Style individual cells dynamically based on field values."}
                         </p>
                       </div>
-                      {schemaName && (
-                        <div className="shrink-0 rounded-ui-md border border-ui-border bg-ui-surface px-2.5 py-1 text-xs text-ui-muted shadow-ui-sm">
-                          <span className="font-semibold text-ui-foreground">
-                            {tableConfig.columns?.length || 0}
-                          </span>{" "}
-                          columns
-                        </div>
-                      )}
-                    </div>
+                    )}
 
-                    <div className="grid grid-cols-1 lg:grid-cols-[210px_minmax(0,1fr)] min-h-[520px]">
-                      <div className="space-y-0.5 border-b lg:border-b-0 lg:border-r border-ui-border bg-ui-surface-subtle/40 p-2.5 lg:sticky lg:top-0 lg:self-start">
-                        {TABLE_SETTINGS_TABS.map((tab) => (
-                          <button
-                            key={tab.value}
-                            type="button"
-                            onClick={() => setActiveTableSettingsTab(tab.value)}
-                            className={`w-full rounded-ui-md px-3 py-2 text-left text-xs font-medium transition-colors ${
-                              activeTableSettingsTab === tab.value
-                                ? "bg-ui-primary-soft text-ui-primary font-semibold border border-ui-primary/20 shadow-ui-sm"
-                                : "text-ui-muted hover:bg-ui-surface hover:text-ui-foreground border border-transparent"
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="min-w-0 bg-ui-surface p-5">
+                    <div className="min-w-0">
                         {!schemaName ? (
                           <div className="text-sm text-ui-muted border border-dashed border-ui-border rounded-lg p-4">
                             Select a schema to configure table settings.
                           </div>
                         ) : activeTableSettingsTab !== "display" &&
+                          activeTableSettingsTab !== "appearance" &&
                           selectedFields.length === 0 &&
                           (tableConfig.columns || []).length === 0 ? (
                           <div className="text-sm text-ui-muted border border-dashed border-ui-border rounded-lg p-4">
@@ -3508,44 +3644,49 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
                           <>
                             {activeTableSettingsTab === "display" && (
                               <div className="space-y-4">
-                                <div className="flex items-start justify-between gap-3 rounded-xl border border-ui-border bg-ui-surface-subtle/50 p-4">
-                                  <div>
-                                    <span className="block text-xs font-semibold text-ui-foreground uppercase tracking-wide">
-                                      Table Search
-                                    </span>
-                                    <p className="mt-1 text-xs text-ui-muted">
-                                      Show a search input above this table.
-                                    </p>
-                                  </div>
-                                  <label className="flex items-center gap-2 rounded-ui-md border border-ui-border bg-ui-surface px-3 py-2 text-xs font-medium text-ui-foreground">
-                                    <Input
-                                      type="checkbox"
-                                      checked={tableConfig.enableSearch !== false}
-                                      onChange={(e) =>
-                                        setTableConfig((current) => ({
-                                          ...current,
-                                          enableSearch: e.target.checked
-                                            ? undefined
-                                            : false,
-                                        }))
-                                      }
-                                    />
-                                    Enabled
-                                  </label>
+                                <div className="rounded-xl border border-ui-border bg-ui-surface-subtle/50 p-4">
+                                  <Switch
+                                    label="Table Search"
+                                    description="Show a search input above this table."
+                                    checked={tableConfig.enableSearch !== false}
+                                    onCheckedChange={(checked) =>
+                                      setTableConfig((current) => ({
+                                        ...current,
+                                        enableSearch: checked ? undefined : false,
+                                      }))
+                                    }
+                                  />
                                 </div>
                                 <div className="space-y-3 rounded-xl border border-ui-border p-4">
-                                  <h4 className="text-sm font-semibold text-ui-foreground">Table labels</h4>
-                                  <label className="block text-sm text-ui-foreground">
-                                    Actions column heading
-                                    <Input className="mt-1 w-full" value={tableConfig.actionsColumnLabel || ""} placeholder="Actions" onChange={(event) => setTableConfig((current) => ({ ...current, actionsColumnLabel: event.target.value }))} />
-                                  </label>
-                                  <label className="block text-sm text-ui-foreground">
-                                    Search placeholder
-                                    <Input className="mt-1 w-full" value={tableConfig.searchPlaceholder || ""} placeholder="Search" onChange={(event) => setTableConfig((current) => ({ ...current, searchPlaceholder: event.target.value }))} />
-                                  </label>
-                                  <p className="text-xs text-ui-muted">Leave empty to use the default translated text.</p>
+                                  <div>
+                                    <h4 className="text-sm font-semibold text-ui-foreground">Table labels</h4>
+                                    <p className="mt-0.5 text-xs text-ui-muted">Leave empty to use the default translated text.</p>
+                                  </div>
+                                  <div className="grid gap-4 sm:grid-cols-2">
+                                    <label className="block text-xs font-medium text-ui-foreground">
+                                      Actions column heading
+                                      <Input className="mt-1.5 w-full" value={tableConfig.actionsColumnLabel || ""} placeholder="Actions" onChange={(event) => setTableConfig((current) => ({ ...current, actionsColumnLabel: event.target.value }))} />
+                                    </label>
+                                    <label className="block text-xs font-medium text-ui-foreground">
+                                      Search placeholder
+                                      <Input className="mt-1.5 w-full" value={tableConfig.searchPlaceholder || ""} placeholder="Search" onChange={(event) => setTableConfig((current) => ({ ...current, searchPlaceholder: event.target.value }))} />
+                                    </label>
+                                  </div>
                                 </div>
                               </div>
+                            )}
+
+                            {activeTableSettingsTab === "appearance" && (
+                              <ThemeEditor
+                                scope="table"
+                                value={tableConfig.theme}
+                                onChange={(theme) =>
+                                  setTableConfig((current) => ({
+                                    ...current,
+                                    theme,
+                                  }))
+                                }
+                              />
                             )}
 
                             {activeTableSettingsTab === "request" && (
@@ -3794,14 +3935,16 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
 
                             </>
                           )}
-                      </div>
                     </div>
                   </div>
                 )}
 
                 {/* Pipeline / Workflow Params */}
                 {(CHART_TYPES.some((c) => c.value === componentType) ||
-                  (componentType === "table" && tableSourceType !== "schema") ||
+                  (componentType === "table" &&
+                    activeWorkspaceArea === "component" &&
+                    activeComponentTab === "source" &&
+                    tableSourceType !== "schema") ||
                   (componentType === "infoBlocks" &&
                     infoBlocksSource !== "static") ||
                   (componentType === "distributionBlocks" &&
@@ -4013,7 +4156,7 @@ export const ComponentModal: React.FC<ComponentModalProps> = ({
                   !formConfig.submit.workflowName)) ||
               isChartConfigInvalid()
             }
-            className="inline-flex h-10 items-center gap-2 px-5 text-sm font-semibold text-white bg-ui-primary rounded-ui-md hover:bg-ui-primary-hover active:scale-[0.98] transition-all shadow-ui-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-10 items-center gap-2 px-5 text-sm font-semibold text-white bg-ui-ink rounded-ui-md hover:bg-ui-ink-hover active:scale-[0.98] transition-all shadow-ui-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSaving ? "Saving…" : editingComponent ? (
               <>

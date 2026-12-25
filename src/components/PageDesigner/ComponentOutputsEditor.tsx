@@ -120,7 +120,14 @@ export const ComponentOutputsEditor: React.FC<ComponentOutputsEditorProps> = ({
 
         {component.type === "table" && (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={exposedSources.has("tableSelectedRecord")} onClick={addSelectedRecord} className="rounded border border-ui-border px-3 py-1 text-xs">Expose selected record</button>
+            <button
+              type="button"
+              disabled={exposedSources.has("tableSelectedRecord")}
+              onClick={addSelectedRecord}
+              className="inline-flex h-8 items-center rounded-ui-md border border-ui-border bg-ui-surface px-3 text-xs font-medium text-ui-foreground shadow-ui-sm transition-colors hover:bg-ui-surface-subtle hover:border-ui-border-hover disabled:cursor-not-allowed disabled:bg-ui-surface-muted disabled:text-ui-subtle"
+            >
+              Expose selected record
+            </button>
             <button
               type="button"
               disabled={exposedSources.has("tableSearch")}
@@ -235,7 +242,7 @@ export const ComponentOutputsEditor: React.FC<ComponentOutputsEditorProps> = ({
                           source: { kind: "tableFilter", filterId: filter.id },
                         })
                       }
-                      className="inline-flex h-7 items-center gap-1.5 rounded-ui-sm bg-ui-primary px-2.5 text-xs font-medium text-white transition hover:bg-ui-primary-hover disabled:cursor-not-allowed disabled:bg-ui-surface-muted disabled:text-ui-subtle"
+                      className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-ui-md border border-ui-border bg-ui-surface px-2.5 text-xs font-medium text-ui-foreground transition-colors hover:bg-ui-surface-subtle disabled:cursor-not-allowed disabled:bg-ui-surface-muted disabled:text-ui-subtle"
                     >
                       <FiPlus size={13} />
                       {exposed ? "Exposed" : "Expose as component output"}

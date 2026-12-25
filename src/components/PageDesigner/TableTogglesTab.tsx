@@ -38,11 +38,19 @@ export function TableTogglesTab({
                                   <button
                                     type="button"
                                     onClick={addTableToggle}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-ui-border bg-ui-active-subtle px-3 py-2 text-sm font-semibold text-ui-foreground hover:bg-ui-active-subtle"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-ui-md border border-ui-border bg-ui-surface px-3 py-1.5 text-xs font-medium text-ui-foreground transition-colors hover:bg-ui-surface-subtle"
                                   >
                                     <FiPlus size={14} /> Add toggle
                                   </button>
                                 </div>
+                                {(tableConfig.toggles || []).length === 0 && (
+                                  <div className="rounded-xl border border-dashed border-ui-border bg-ui-surface-subtle/40 px-5 py-8 text-center">
+                                    <p className="text-sm font-medium text-ui-foreground">No display toggles yet</p>
+                                    <p className="mt-1 text-xs text-ui-muted">
+                                      Add a toggle to let users show/hide columns, switch Boolean editing, or apply quick filter presets.
+                                    </p>
+                                  </div>
+                                )}
                                 {(tableConfig.toggles || []).map(
                                   (toggle, toggleIndex) => (
                                     <div

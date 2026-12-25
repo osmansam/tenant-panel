@@ -57,7 +57,7 @@ export function TableFilterInputsTab({
                                     <button
                                       type="button"
                                       onClick={addFilterPanelInput}
-                                      className="inline-flex items-center gap-2 rounded-lg border border-ui-border bg-ui-active-subtle px-3 py-2 text-sm font-semibold text-ui-foreground hover:bg-ui-active-subtle"
+                                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-ui-md border border-ui-border bg-ui-surface px-3 text-xs font-medium text-ui-foreground shadow-ui-sm transition-colors hover:bg-ui-surface-subtle"
                                     >
                                       <FiPlus size={14} />
                                       Add input
