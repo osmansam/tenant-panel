@@ -38,9 +38,11 @@ export function TableNestedRowsTab({
   generateTableArraySource,
   updateTableArraySource,
 }: TableNestedRowsTabProps) {
+  const arrayEnabled = tableConfig.arraySource?.enabled === true;
+  const nestedEnabled = tableConfig.nestedRows?.enabled === true;
   return (
                               <div className="space-y-4">
-                                <div className="space-y-3 rounded-xl border border-ui-border bg-ui-surface-subtle p-4">
+                                <div className="space-y-3 rounded-xl border border-ui-border bg-ui-surface-subtle/50 p-4">
                                   <div className="flex items-start justify-between gap-3">
                                     <div>
                                       <span className="block text-xs font-semibold text-ui-foreground uppercase tracking-wide">
@@ -51,13 +53,10 @@ export function TableNestedRowsTab({
                                         table row.
                                       </p>
                                     </div>
-                                    <label className="flex items-center gap-2 rounded-lg border border-ui-border bg-white px-3 py-2 text-xs font-medium text-ui-foreground">
+                                    <label className="flex items-center gap-2 rounded-lg border border-ui-border bg-white px-3 py-1.5 text-xs font-medium text-ui-foreground">
                                       <Input
                                         type="checkbox"
-                                        checked={
-                                          tableConfig.arraySource?.enabled ===
-                                          true
-                                        }
+                                        checked={arrayEnabled}
                                         onChange={(e) =>
                                           updateTableArraySource({
                                             enabled: e.target.checked,
@@ -68,6 +67,7 @@ export function TableNestedRowsTab({
                                     </label>
                                   </div>
 
+                                  <div className={arrayEnabled ? "space-y-3" : "space-y-3 opacity-55"}>
                                   <div className="grid grid-cols-2 gap-3">
                                     <div>
                                       <label className="block"><span className="block text-[11px] font-medium text-ui-muted mb-1">
@@ -153,8 +153,10 @@ export function TableNestedRowsTab({
                                       Generate CRUD
                                     </button>
                                   </div>
+                                  </div>
                                 </div>
 
+                                <div className="space-y-4 rounded-xl border border-ui-border bg-ui-surface-subtle/50 p-4">
                                 <div className="flex items-start justify-between gap-3">
                                   <div>
                                     <span className="block text-xs font-semibold text-ui-foreground uppercase tracking-wide">
@@ -165,12 +167,10 @@ export function TableNestedRowsTab({
                                       array field.
                                     </p>
                                   </div>
-                                  <label className="flex items-center gap-2 rounded-lg border border-ui-border bg-ui-surface-subtle px-3 py-2 text-xs font-medium text-ui-foreground">
+                                  <label className="flex items-center gap-2 rounded-lg border border-ui-border bg-white px-3 py-1.5 text-xs font-medium text-ui-foreground">
                                     <Input
                                       type="checkbox"
-                                      checked={
-                                        tableConfig.nestedRows?.enabled === true
-                                      }
+                                      checked={nestedEnabled}
                                       onChange={(e) =>
                                         updateTableNestedRows({
                                           enabled: e.target.checked,
@@ -181,6 +181,7 @@ export function TableNestedRowsTab({
                                   </label>
                                 </div>
 
+                                <div className={nestedEnabled ? "space-y-4" : "space-y-4 opacity-55"}>
                                 <div className="grid grid-cols-2 gap-3">
                                   <div>
                                     <label className="block"><span className="block text-[11px] font-medium text-ui-muted mb-1">
@@ -503,6 +504,8 @@ export function TableNestedRowsTab({
                                     ),
                                   )
                                 )}
+                                </div>
+                                </div>
                               </div>
   );
 }

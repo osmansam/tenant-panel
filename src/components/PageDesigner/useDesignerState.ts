@@ -7,6 +7,7 @@ import type {
   Section as DesignerPageSection,
 } from "../../utils/api/page";
 import { dependentBindings } from "../../utils/pageBindings";
+import { nextCellPosition, type GridPosition } from "./gridSlots";
 
 export type StructureItem =
   | { kind: "grid"; index: number; position: number }
@@ -25,16 +26,6 @@ interface UseDesignerStateOptions {
   onChange: (sections: GridSection[]) => void;
   onFiltersChange?: (filters: PageFilterDefinition[]) => void;
   onNestedEditorChange?: (open: boolean) => void;
-}
-
-function nextCellPosition(section: GridSection): { row: number; column: number } {
-  if (section.cells.length === 0) return { row: 1, column: 1 };
-  const maxRow = Math.max(...section.cells.map((c) => c.row));
-  const cellsInMaxRow = section.cells.filter((c) => c.row === maxRow);
-  if (cellsInMaxRow.length >= section.columns) {
-    return { row: maxRow + 1, column: 1 };
-  }
-  return { row: maxRow, column: cellsInMaxRow.length + 1 };
 }
 
 export function useDesignerState({
@@ -158,9 +149,9 @@ export function useDesignerState({
     setSelectedSection(null);
   };
 
-  const addCell = (sectionIndex: number) => {
+  const addCell = (sectionIndex: number, position?: GridPosition) => {
     const section = sections[sectionIndex];
-    const { row, column } = nextCellPosition(section);
+    const { row, column } = position ?? nextCellPosition(section);
     const newCell: GridCell = {
       id: `cell-${Date.now()}`,
       row,

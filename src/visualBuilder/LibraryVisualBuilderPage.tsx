@@ -110,17 +110,22 @@ export default function LibraryVisualBuilderPage({ scope }: { scope: ProjectScop
  };
  return <div className="vb-host">
   <header className="vb-host__bar">
-   <div className="vb-host__identity"><strong>Visual components</strong><span>{scope.tenant} / {scope.project}</span></div>
-   <button type="button" disabled={saving || reloading} onClick={() => setBrowsing(true)}>Browse designs</button>
-   <button type="button" disabled={saving || reloading} onClick={create}>New design</button>
-   {session && <label>Design name<input aria-label="Design name" value={name} disabled={saving || reloading} onChange={event => setName(event.target.value)} /></label>}
-   <button type="button" disabled={saving || reloading || query.isFetching} onClick={() => void reload()}>Reload designs</button>
-   <Link to="/pages">Back to Pages</Link>
-   <span role="status" className="vb-host__state">{reloading ? "Reloading…" : saving ? "Saving…" : unsaved ? "Unsaved changes" : message}</span>
+   <div className="vb-host__bar-left">
+    <Link to="/pages" className="vb-host__back"><span aria-hidden="true">←</span>Back to Pages</Link>
+    <span className="vb-host__divider" aria-hidden="true" />
+    <div className="vb-host__identity"><strong>Visual components</strong><span className="vb-host__scope">{scope.tenant} / {scope.project}</span></div>
+    {session && <label className="vb-host__name-field"><span>Design name</span><input aria-label="Design name" value={name} disabled={saving || reloading} onChange={event => setName(event.target.value)} /></label>}
+   </div>
+   <div className="vb-host__bar-right">
+    <span role="status" className="vb-host__state">{reloading ? "Reloading…" : saving ? "Saving…" : unsaved ? "Unsaved changes" : message}</span>
+    <button type="button" disabled={saving || reloading || query.isFetching} onClick={() => void reload()}>Reload designs</button>
+    <button type="button" disabled={saving || reloading} onClick={() => setBrowsing(true)}>Browse designs</button>
+    <button type="button" className="vb-host__primary" disabled={saving || reloading} onClick={create}>New design</button>
+   </div>
   </header>
   {(error || query.error) && <div role="alert" className="vb-host__notice">{error || managementErrorMessage(query.error)}</div>}
   {!session && query.isPending && <p role="status" className="vb-host__empty">Loading visual designs…</p>}
-  {!session && <main className="vb-host__gallery"><h1>Your visual designs</h1><p>Browse your project's saved designs and templates. Add independent copies to pages from Structure → Add → Visual section, or a cell's Add button.</p><VisualDesignGallery designs={query.isError ? [] : query.data || []} scope={scope} onChoose={chooseDesign} savedUnavailable={query.isFetching || query.isError} busy={saving || reloading} /></main>}
+  {!session && <main className="vb-host__gallery"><div className="vb-host__gallery-inner"><div className="vb-host__gallery-header"><h1>Your visual designs</h1><p>Browse your project's saved designs and templates. Add independent copies to pages from Structure → Add → Visual section, or a cell's Add button.</p></div><VisualDesignGallery designs={query.isError ? [] : query.data || []} scope={scope} onChoose={chooseDesign} savedUnavailable={query.isFetching || query.isError} busy={saving || reloading} /></div></main>}
   {browsing && <WorkspaceDialog open size="workspace" title="Browse visual designs" onClose={() => setBrowsing(false)}><VisualDesignGallery designs={query.isError ? [] : query.data || []} scope={scope} onChoose={chooseDesign} selectedKey={session?.id} savedUnavailable={query.isFetching || query.isError} busy={saving || reloading} /></WorkspaceDialog>}
   {session && <div className="ve-utilities vb-host__editor" inert={reloading ? "" : undefined} aria-busy={reloading}><VisualDataBuilder scope={scope} key={session.key} initialDocument={session.initial.document} initialTheme={session.initial.theme || DEFAULT_SITE_THEME} storageMode="external" storageNamespace={`${scope.tenant}/${scope.project}`} versionNamespace={`${scope.tenant}/${scope.project}/library/${session.id || session.key}`} onDirtyChange={setDirty} onDocumentChange={onDocumentChange} onSaveDocument={document => persist(document)} onSaveTheme={theme => docRef.current ? persist(docRef.current, theme) : Promise.reject(new Error("No design is selected."))} /></div>}
   <footer className="vb-host__local-note">Designs are saved to this project. Templates and versions stay in this browser.</footer>

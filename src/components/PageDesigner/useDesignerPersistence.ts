@@ -57,5 +57,14 @@ export function useDesignerPersistence({
     [onChange, onComponentSave, sections],
   );
 
-  return { commitComponent };
+  /** Same rules as a component save, for changes that also touch the layout. */
+  const commitSections = useCallback(
+    async (nextSections: GridSection[]) => {
+      await onComponentSave?.(nextSections);
+      if (!onComponentSave) onChange(nextSections);
+    },
+    [onChange, onComponentSave],
+  );
+
+  return { commitComponent, commitSections };
 }

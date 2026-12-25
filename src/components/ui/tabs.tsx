@@ -43,7 +43,7 @@ export function TabsList({ className, children, ...props }: HTMLAttributes<HTMLD
     <div
       role="tablist"
       className={cn(
-        "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-ui-border/70 bg-ui-surface-subtle p-1",
+        "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-ui-lg bg-ui-neutral-subtle p-[3px]",
         className,
       )}
       {...props}
@@ -89,7 +89,7 @@ export function TabsTrigger({ value, className, children, disabled, ...props }: 
       onClick={() => context.onValueChange(value)}
       onKeyDown={handleKeyDown}
       className={cn(
-        "shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-focus disabled:opacity-50",
+        "shrink-0 rounded-ui-md px-3 py-1 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-focus disabled:opacity-50",
         selected
           ? "bg-ui-surface text-ui-foreground shadow-ui-sm ring-1 ring-ui-border/60"
           : "text-ui-muted hover:text-ui-foreground",

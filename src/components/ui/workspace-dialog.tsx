@@ -24,6 +24,8 @@ export interface WorkspaceDialogProps {
   bodyClassName?: string;
   className?: string;
   initialFocusRef?: RefObject<HTMLElement>;
+  /** An in-page editor keeps the same content without a portal or modal focus. */
+  presentation?: "dialog" | "inline";
 }
 
 export function WorkspaceDialog({
@@ -39,14 +41,22 @@ export function WorkspaceDialog({
   bodyClassName,
   className,
   initialFocusRef,
+  presentation = "dialog",
 }: WorkspaceDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  useModalFocus(dialogRef, open, onClose, initialFocusRef || closeButtonRef);
+  useModalFocus(dialogRef, open && presentation === "dialog", onClose, initialFocusRef || closeButtonRef);
 
   if (!open) return null;
+
+  if (presentation === "inline") {
+    return <section className={cn("min-w-0 bg-ui-surface text-ui-foreground", className)} aria-label={typeof title === "string" ? title : undefined}>
+      <div className={cn("min-w-0", bodyClassName)}>{children}</div>
+      {footer && <footer className="flex border-t border-ui-border px-5 py-3">{footer}</footer>}
+    </section>;
+  }
 
   const handleBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) onClose();
@@ -57,7 +67,7 @@ export function WorkspaceDialog({
       data-testid="workspace-dialog-backdrop"
       data-modal-layer={layer === "nested" ? "60" : "50"}
       className={cn(
-        "fixed inset-0 flex items-center justify-center bg-[hsl(var(--ui-overlay)/0.32)] backdrop-blur-md sm:p-5",
+        "fixed inset-0 flex items-center justify-center bg-[hsl(var(--ui-overlay)/0.48)] sm:p-5",
         layer === "nested" ? "z-[60]" : "z-50",
       )}
       onMouseDown={handleBackdropMouseDown}

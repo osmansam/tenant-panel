@@ -86,7 +86,7 @@ export function DropdownMenuItem({
           type="button"
           disabled={disabled}
           className={cn(
-            "flex w-full items-center gap-2 rounded-ui-sm px-2.5 py-2 text-left text-[13px] transition-colors",
+            "flex w-full items-center gap-2 rounded-ui-sm px-2 py-1.5 text-left text-[13px] transition-colors",
             active && !destructive && "bg-ui-surface-subtle text-ui-foreground",
             active && destructive && "bg-ui-danger-subtle text-ui-danger",
             !active && !destructive && "text-ui-foreground",

@@ -11,6 +11,9 @@ interface EditorSectionTabsProps {
   label: string;
   sections: EditorSection[];
   tabbed?: boolean;
+  value?: string;
+  onValueChange?: (value: string) => void;
+  hideTabs?: boolean;
   className?: string;
   contentClassName?: string;
 }
@@ -19,10 +22,15 @@ export default function EditorSectionTabs({
   label,
   sections,
   tabbed = true,
+  value,
+  onValueChange,
+  hideTabs = false,
   className,
   contentClassName,
 }: EditorSectionTabsProps) {
-  const [activeTab, setActiveTab] = useState(sections[0]?.value || "");
+  const [internalTab, setInternalTab] = useState(sections[0]?.value || "");
+  const activeTab = value ?? internalTab;
+  const setActiveTab = onValueChange ?? setInternalTab;
 
   if (!tabbed) {
     return (
@@ -41,15 +49,26 @@ export default function EditorSectionTabs({
   });
   const selectedTab = groups.has(activeTab) ? activeTab : sections[0]?.value || "";
 
+  if (hideTabs) {
+    const group = groups.get(selectedTab);
+    return (
+      <div className={className}>
+        <div className={contentClassName}>
+          {group?.contents.map((content, index) => <Fragment key={index}>{content}</Fragment>)}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Tabs value={selectedTab} onValueChange={setActiveTab} className={className}>
       <TabsList aria-label={label}>
-        {Array.from(groups, ([value, group]) => (
-          <TabsTrigger key={value} value={value}>{group.label}</TabsTrigger>
+        {Array.from(groups, ([groupValue, group]) => (
+          <TabsTrigger key={groupValue} value={groupValue}>{group.label}</TabsTrigger>
         ))}
       </TabsList>
-      {Array.from(groups, ([value, group]) => (
-        <TabsContent key={value} value={value} className="pb-0 pt-4">
+      {Array.from(groups, ([groupValue, group]) => (
+        <TabsContent key={groupValue} value={groupValue} className="pb-0 pt-4">
           <div className={contentClassName}>
             {group.contents.map((content, index) => <Fragment key={index}>{content}</Fragment>)}
           </div>

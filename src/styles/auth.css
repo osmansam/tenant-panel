@@ -1,0 +1,20 @@
+.ui-auth { display:grid; grid-template-columns:minmax(320px,.9fr) minmax(420px,1.1fr); min-height:100dvh; background:hsl(var(--ui-surface)); color:hsl(var(--ui-foreground)); }
+.ui-auth__context { display:flex; flex-direction:column; justify-content:space-between; gap:48px; padding:44px clamp(32px,5vw,80px); background:hsl(var(--ui-navigation)); border-right:1px solid hsl(var(--ui-border)); }
+.ui-auth__brand { display:flex; align-items:center; gap:10px; font-size:16px; }
+.ui-auth__console { font-size:11px; border-left:1px solid hsl(var(--ui-border-strong)); padding-left:10px; color:hsl(var(--ui-muted-foreground)); }
+.ui-auth__intro { margin-block:auto; max-width:440px; }
+.ui-auth__intro > p, .ui-auth__eyebrow { font-size:10px; font-weight:600; letter-spacing:.13em; text-transform:uppercase; color:hsl(var(--ui-muted-foreground)); }
+.ui-auth__intro h2 { margin-top:18px; font-size:clamp(30px,3.2vw,48px); font-weight:600; line-height:1.15; letter-spacing:-.04em; }
+.ui-auth__capabilities { display:grid; gap:24px; margin-top:40px; }
+.ui-auth__capabilities > div { display:flex; align-items:flex-start; gap:12px; }
+.ui-auth__capabilities svg { flex-shrink:0; margin-top:3px; width:16px; height:16px; color:hsl(var(--ui-muted-foreground)); }
+.ui-auth__capabilities strong { display:block; font-size:13px; font-weight:600; }
+.ui-auth__capabilities small { display:block; margin-top:5px; font-size:12px; line-height:1.7; color:hsl(var(--ui-muted-foreground)); }
+.ui-auth__footnote { font-size:11px; color:hsl(var(--ui-muted-foreground)); }
+.ui-auth__panel { display:flex; align-items:center; padding:44px 28px; }
+.ui-auth__body { width:100%; max-width:400px; margin:auto; }
+.ui-auth__body h1 { margin-top:12px; font-size:28px; font-weight:600; letter-spacing:-.03em; }
+.ui-auth__subtitle { margin-top:8px; font-size:14px; line-height:1.7; color:hsl(var(--ui-muted-foreground)); }
+.ui-auth__form { margin-top:28px; }
+.ui-auth__legal { margin-top:28px; font-size:11px; line-height:1.7; color:hsl(var(--ui-muted-foreground)); }
+@media(max-width:767px) { .ui-auth { display:flex; flex-direction:column; } .ui-auth__context { padding:22px 24px; border-right:0; border-bottom:1px solid hsl(var(--ui-border)); } .ui-auth__intro, .ui-auth__footnote { display:none; } .ui-auth__panel { flex:1; padding:32px 24px; } }

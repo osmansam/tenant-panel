@@ -187,208 +187,92 @@ const Dashboard: React.FC = () => {
   ];
 
   return (
-    <PageShell width="content">
-      {/* Header */}
-      <PageHeader
-        title={currentProject?.name || currentTenant?.name || t("Dashboard")}
-        description={
-          currentTenant
-            ? `${t("Welcome")}${displayName ? `, ${displayName}` : ""}`
-            : t("Tenant context is unavailable")
-        }
-        context={
-          <>
-            {currentTenant?.slug && <Badge variant="info">{currentTenant.slug}</Badge>}
-            {isInProject && currentProject && (
-              <Badge variant="success">
-                {t("Project: {{name}}", { name: currentProject.name })}
-              </Badge>
-            )}
-          </>
-        }
-        actions={
-          <PageActions aria-label={t("Dashboard actions")}>
-
-            <GenericButton onClick={() => tenantLogout()} variant="outline" size="sm">
-              {t("Logout")}
-            </GenericButton>
-          </PageActions>
-        }
-      />
-
-      <div className={`mt-6 grid grid-cols-2 gap-3 ${metrics.length === 3 ? "sm:grid-cols-3" : ""}`}>
-        {metrics.map((metric) => {
-          const Icon = metric.icon;
-          return <button key={metric.label} aria-label={`${metric.label}: ${metric.value}. ${metric.description}`} type="button" onClick={() => navigate(metric.path)} className="group ui-focus-ring flex min-w-0 flex-col rounded-ui-xl border border-ui-border bg-ui-surface p-5 text-left shadow-ui-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ui-border-hover hover:shadow-md"><div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ui-muted"><span>{metric.label}</span><Icon aria-hidden="true" className="size-4 shrink-0" /></div><span className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-ui-foreground">{metric.value}</span><span className="mt-1.5 text-xs text-ui-muted">{metric.description}</span></button>;
-        })}
+    <PageShell width="wide">
+      <PageHeader title={currentProject?.name || currentTenant?.name || t("Dashboard")} description={isInProject ? t("Your project's data, applications and configuration.") : `${t("Welcome")}${displayName ? `, ${displayName}` : ""}. ${t("Choose a project to continue working.")}`} context={<>{currentTenant?.slug && <Badge variant="mono">{currentTenant.slug}</Badge>}{currentProject && <Badge variant="info">{t("Project workspace")}</Badge>}</>} actions={<PageActions aria-label={t("Dashboard actions")}>
+        <GenericButton variant="outline" size="sm" iconRight={<FiArrowRight aria-hidden="true" />} onClick={() => { void navigate(isInProject ? "/collections" : "/projects"); }}>{isInProject ? t("Open collections") : t("Open projects")}
+        </GenericButton>
+      </PageActions>} />
+      <div className="my-6 grid grid-cols-2 divide-x divide-ui-border border-y border-ui-border bg-ui-surface sm:grid-flow-col sm:auto-cols-fr">
+        {metrics.map(metric => <button type="button" key={metric.label} aria-label={`${metric.label}: ${metric.value}. ${metric.description}`} onClick={() => { void navigate(metric.path); }} className="ui-focus-ring flex items-center gap-4 px-5 py-5 text-left hover:bg-ui-surface-subtle">
+          <metric.icon className="hidden size-4 text-ui-muted sm:block" aria-hidden="true" />
+          <span>
+            <span className="block text-xs font-medium text-ui-muted">{metric.label}</span>
+            <span className="mt-1 block text-2xl font-semibold tabular-nums tracking-tight">{metric.value}</span>
+          </span>
+        </button>)}
       </div>
-
-      {/* 2. Recent Activity Section */}
-      <Section aria-labelledby="recent-activity-heading">
-        <SectionHeader
-          title={<span id="recent-activity-heading">{t("Workspace overview")}</span>}
-          description={t("Current projects and available workspace tools.")}
-        />
-        <div className="divide-y divide-ui-border overflow-hidden rounded-ui-xl border border-ui-border bg-ui-surface shadow-ui-card">
-          {workspaceLoading ? <ResourceLoading label={t("Loading workspace")} /> : workspaceError ? <EmptyState role="alert" title={t("Workspace summary could not be loaded")} description={t("Check your connection and try again.")} action={<GenericButton variant="outline" onClick={retrySummary}>{t("Try again")}</GenericButton>} /> : <>
-          {recentActivities.length === 0 && <EmptyState icon={<FiFolder size={28} />} title={t("Your workspace is ready")} description={t("Open Projects to choose a workspace or create your first project.")} action={<GenericButton variant="outline" onClick={() => navigate("/projects")}>{t("Open projects")}</GenericButton>} />}
-          {recentActivities.map((activity) => {
-            const Icon = activity.icon;
-            return (
-              <div
-                key={activity.id}
-                className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-ui-surface-subtle/50"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-ui-sm bg-ui-surface-subtle text-ui-muted border border-ui-border">
-                    <Icon className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-ui-foreground">{activity.title}</div>
-                    <div className="text-xs text-ui-muted">{activity.description}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 self-start pl-10 sm:self-center sm:pl-0">
-                  <Badge variant={activity.badgeVariant} className="text-[10px]">
-                    {activity.badge}
-                  </Badge>
-                  <span className="text-[11px] text-ui-muted">{activity.time}</span>
-                </div>
-              </div>
-            );
-          })}
-          </>}
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
+          <Section className="pt-0" aria-labelledby="resource-directory-heading">
+            <SectionHeader title={<span id="resource-directory-heading">{isInProject ? t("Project resources") : t("Project directory")}</span>} description={isInProject ? t("Open a collection to inspect its schema, endpoints and automation.") : t("Projects available in this tenant.")} />
+            <div className="overflow-hidden rounded-ui-lg border border-ui-border bg-ui-surface">
+              {workspaceLoading ? <ResourceLoading label={t("Loading workspace")} /> : workspaceError ? <EmptyState role="alert" title={t("Workspace summary could not be loaded")} description={t("Check your connection and try again.")} action={<GenericButton variant="outline" onClick={retrySummary}>{t("Try again")}</GenericButton>} /> : isInProject ? !canReadProject ? <EmptyState title={t("Project configuration access required")} description={t("Your role does not include access to project resources.")} /> : containers.length ? <div className="divide-y divide-ui-border">{containers.map(container => <button type="button" key={container.id} aria-label={`${t("Open")} ${container.schemaName}`} onClick={() => { void navigate(`/collections/${encodeURIComponent(container.id)}?section=structured`); }} className="ui-focus-ring flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-ui-surface-subtle">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-ui-sm border border-ui-border text-ui-muted">
+                  <FiDatabase aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{container.schemaName}</span>
+                  <span className="mt-0.5 block text-xs text-ui-muted">{container.fields?.length || 0} {t("fields")} · {container.isAuthContainer ? t("Authentication") : t("Collection")}</span>
+                </span>
+                <FiArrowRight className="size-4 text-ui-muted" aria-hidden="true" />
+              </button>)}</div> : <EmptyState title={t("No collections yet")} description={t("Create a schema to start building your project data model.")} action={<GenericButton onClick={() => { void navigate("/collections"); }}>{t("Open collections")}</GenericButton>} /> : projects.length ? <div className="divide-y divide-ui-border">{projects.map(project => <div key={project.id || project.slug} className="flex items-center gap-3 px-4 py-4">
+                <FiFolder className="size-4 shrink-0 text-ui-muted" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{project.name}</span>
+                  <span className="mt-0.5 block truncate font-mono text-xs text-ui-muted">{project.slug}</span>
+                </span>
+                <Badge variant={project.isActive ? "info" : "neutral"}>{project.isActive ? t("Available") : t("Inactive")}</Badge>
+              </div>)}</div> : <EmptyState title={t("Your workspace is ready")} description={t("Open Projects to choose a workspace or create your first project.")} action={<GenericButton variant="outline" onClick={() => { void navigate("/projects"); }}>{t("Open projects")}</GenericButton>} />}
+            </div>
+          </Section>
+          <Section aria-labelledby="quick-actions-heading">
+            <SectionHeader title={<span id="quick-actions-heading">{t("Quick Actions")}</span>} description={t("Go directly to the tools available to your role.")} />
+            <div className="grid gap-x-6 sm:grid-cols-2">{quickActions.map(action => <button type="button" key={action.label} onClick={() => { void navigate(action.path); }} className="ui-focus-ring group flex items-start gap-3 border-b border-ui-border py-4 text-left">
+              <action.icon className="mt-1 size-4 shrink-0 text-ui-muted" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="text-sm font-semibold group-hover:text-ui-primary">{action.label}</span>
+                <span className="mt-1 block text-xs leading-5 text-ui-muted">{action.description}</span>
+              </span>
+              <FiArrowRight className="mt-1 size-3.5 shrink-0 text-ui-muted" aria-hidden="true" />
+            </button>)}</div>
+          </Section>
         </div>
-      </Section>
-
-      {/* 3. Actionable Quick Actions */}
-      <Section aria-labelledby="quick-actions-heading">
-        <SectionHeader
-          title={<span id="quick-actions-heading">{t("Quick Actions")}</span>}
-          description={isInProject ? t("Continue working in this project.") : t("Choose a project or manage your tenant settings.")}
-        />
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {quickActions.map((action) => {
-            const Icon = action.icon;
-            return (
-              <button
-                key={action.label}
-                type="button"
-                onClick={() => navigate(action.path)}
-                className="group flex flex-col justify-between rounded-ui-xl border border-ui-border bg-ui-surface p-4 text-left shadow-ui-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ui-border-hover hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus active:scale-[0.99]"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-ui-sm bg-ui-surface-subtle text-ui-muted border border-ui-border group-hover:text-ui-foreground transition-colors">
-                      <Icon className="h-3.5 w-3.5" />
-                    </div>
-                    <span className="text-sm font-semibold text-ui-foreground group-hover:text-ui-primary transition-colors">
-                      {action.label}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {action.badge && (
-                      <Badge variant="mono" className="text-[10px]">
-                        {action.badge}
-                      </Badge>
-                    )}
-                    <FiArrowRight className="h-3.5 w-3.5 text-ui-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ui-foreground" />
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-ui-muted line-clamp-1">{action.description}</p>
-              </button>
-            );
-          })}
-        </div>
-      </Section>
-
-      {/* 4. Multi-Tenant Switcher (if applicable) */}
-      {hasMultipleTenants() && (
-        <Section aria-labelledby="tenant-switcher-heading">
-          <SectionHeader
-            title={<span id="tenant-switcher-heading">{t("Your Tenants")}</span>}
-            description={t("Choose the tenant workspace you want to manage.")}
-          />
-          <div className="grid gap-2 sm:grid-cols-2">
-            {allTenants.map((tenant) => {
-              const isCurrent = tenant.id === currentTenant?.id;
-
-              return (
-                <button
-                  key={tenant.id}
-                  type="button"
-                  disabled={isCurrent}
-                  onClick={() => switchTenant(tenant.id)}
-                  className="flex min-w-0 items-center justify-between gap-3 rounded-ui-md border border-ui-border bg-ui-surface px-4 py-3 text-left transition-colors hover:border-ui-border-strong hover:bg-ui-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus disabled:cursor-default disabled:border-ui-border-strong disabled:bg-ui-surface-subtle disabled:opacity-100"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-ui-foreground">
-                      {tenant.name}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-ui-muted">
-                      {tenant.slug}
-                    </span>
-                  </span>
-                  {isCurrent && <Badge variant="info">{t("Current")}</Badge>}
-                </button>
-              );
-            })}
-          </div>
-        </Section>
-      )}
-
-      {/* 5. Account & Access Info (Quiet overview at bottom) */}
-      <Section aria-labelledby="account-overview-heading">
-        <SectionHeader
-          title={<span id="account-overview-heading">{t("Account Overview")}</span>}
-          description={t("Your current tenant membership and access details.")}
-        />
-        {currentTenant ? (
-          <div className="rounded-ui-xl border border-ui-border bg-ui-surface p-5 shadow-ui-card">
-            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
+        <aside className="min-w-0 space-y-7">
+          <Section className="p-0" aria-labelledby="workspace-status-heading">
+            <SectionHeader title={<span id="workspace-status-heading">{t("Workspace overview")}</span>} />
+            <div className="space-y-5">{!workspaceLoading && !workspaceError && recentActivities.map(activity => <div key={activity.id} className="flex items-start gap-2.5">
+              <activity.icon className="mt-0.5 size-4 shrink-0 text-ui-muted" aria-hidden="true" />
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-ui-muted">
-                  {t("Current Tenant")}
-                </dt>
-                <dd className="mt-1 break-words text-sm font-medium text-ui-foreground">
-                  {currentTenant.name}
-                </dd>
-                <dd className="mt-0.5 break-all text-xs font-mono text-ui-muted">{currentTenant.slug}</dd>
+                <p className="text-xs font-medium">{activity.title}</p>
+                <p className="mt-1 text-xs leading-5 text-ui-muted">{activity.description}</p>
+              </div>
+            </div>)}</div>
+          </Section>
+          <Section className="border-t border-ui-border p-0 pt-6" aria-labelledby="account-overview-heading">
+            <SectionHeader title={<span id="account-overview-heading">{t("Account Overview")}</span>} />{currentTenant ? <dl className="space-y-4 text-xs">
+              <div>
+                <dt className="text-ui-muted">{t("Current Tenant")}</dt>
+                <dd className="mt-1 font-medium">{currentTenant.name}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-ui-muted">
-                  {t("Your Role")}
-                </dt>
-                <dd className="mt-1 text-sm font-medium text-ui-foreground">
-                  {t(getRoleLabel(user?.role || user?.roles?.[0] || "user"))}
-                </dd>
-                {user?.roles && user.roles.length > 1 && (
-                  <dd className="mt-0.5 text-xs text-ui-muted">
-                    {user.roles.map((role) => t(getRoleLabel(role))).join(", ")}
-                  </dd>
-                )}
+                <dt className="text-ui-muted">{t("Your Role")}</dt>
+                <dd className="mt-1 font-medium">{t(getRoleLabel(user?.role || user?.roles?.[0] || "user"))}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-ui-muted">
-                  {t("Account Status")}
-                </dt>
-                <dd className="mt-1 flex items-center gap-2">
+                <dt className="text-ui-muted">{t("Account Status")}</dt>
+                <dd className="mt-1">
                   <Badge variant="success">{t("Active")}</Badge>
-                  <span className="text-xs text-ui-muted">{t("Signed in")}</span>
                 </dd>
               </div>
-            </dl>
-          </div>
-        ) : (
-          <EmptyState
-            title={t("Tenant context is unavailable")}
-            description={t("Sign in again or contact an administrator to restore tenant access.")}
-            action={<GenericButton variant="outline" onClick={() => tenantLogout()}>{t("Sign in again")}</GenericButton>}
-          />
-        )}
-      </Section>
+            </dl> : <EmptyState title={t("Tenant context is unavailable")} description={t("Sign in again or contact an administrator to restore tenant access.")} action={<GenericButton variant="outline" onClick={() => { void tenantLogout(); }}>{t("Sign in again")}</GenericButton>} />}</Section>
+          {hasMultipleTenants() && <Section className="border-t border-ui-border p-0 pt-6" aria-labelledby="tenant-switcher-heading">
+            <SectionHeader title={<span id="tenant-switcher-heading">{t("Your Tenants")}</span>} />
+            <div className="space-y-2">{allTenants.map(tenant => <button type="button" key={tenant.id} disabled={tenant.id === currentTenant?.id} onClick={() => { void switchTenant(tenant.id); }} className="ui-focus-ring flex w-full items-center justify-between gap-2 rounded-ui-sm border border-ui-border bg-ui-surface p-3 text-left text-xs">
+              <span className="truncate">{tenant.name}</span>{tenant.id === currentTenant?.id && <Badge variant="info">{t("Current")}</Badge>}</button>)}</div>
+          </Section>}
+        </aside>
+      </div>
     </PageShell>
   );
 };
-
 export default Dashboard;

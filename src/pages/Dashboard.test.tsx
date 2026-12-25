@@ -229,3 +229,12 @@ describe("Dashboard", () => {
 });
 
 it("shows an empty Member workspace without tenant configuration destinations",()=>{state.user.roles=["tenant_member"];state.projects=[];render(<Dashboard/>);expect(screen.queryByRole("button",{name:/Settings & Branding/i})).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:/Integrations/i})).not.toBeInTheDocument();expect(screen.getAllByRole("button",{name:/Projects/i}).length).toBeGreaterThan(0)});
+
+it("opens a collection directly from the project overview", async () => {
+  state.currentProject = { id: "p1", name: "Inventory", slug: "inventory" };
+  state.user.roles = ["project_developer"];
+  state.containers = [{ id: "c1", schemaName: "orders" }];
+  render(<Dashboard />);
+  await userEvent.click(screen.getByRole("button", { name: /Open orders/ }));
+  expect(state.navigate).toHaveBeenCalledWith("/collections/c1?section=structured");
+});

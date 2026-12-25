@@ -219,6 +219,28 @@ describe("PagesSection designer workspace", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 
+  it("edits, saves, and resets page appearance in Page settings", async () => {
+    const user = userEvent.setup();
+    render(<PagesSection />);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("tab", { name: "Page settings" }));
+    await user.click(screen.getByRole("button", { name: /Executive/i }));
+    await user.click(screen.getByRole("button", { name: /^System$/i }));
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save Page" }));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(mockSave.mock.calls[0][0].payload.theme).toEqual({
+      preset: "executive",
+      mode: "system",
+    });
+
+    await user.click(screen.getByRole("button", { name: /Reset appearance/i }));
+    await user.click(screen.getByRole("button", { name: "Save Page" }));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
+    expect(mockSave.mock.calls[1][0].payload.theme).toBeNull();
+  });
+
 });
 
 it("closes a mounted page editor after demotion and removes save actions",async()=>{mockRoles=["project_editor"];const {rerender}=render(<PagesSection/>);await userEvent.click(screen.getByRole("button",{name:"Edit"}));expect(screen.getByRole("button",{name:"Save Page"})).toBeInTheDocument();mockRoles=["project_viewer"];rerender(<PagesSection/>);expect(screen.queryByRole("button",{name:"Save Page"})).not.toBeInTheDocument();expect(screen.queryByTestId("designer-content")).not.toBeInTheDocument();mockRoles=["project_developer"]});

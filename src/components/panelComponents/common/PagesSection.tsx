@@ -32,6 +32,8 @@ import { buildPageOrderSwap, sortPagesForDisplay } from "../../../utils/pageOrde
 import { PAGE_ICON_OPTIONS } from "../../../utils/pageIcons";
 import { PageDesigner } from "../../PageDesigner/PageDesigner";
 import { PageNavigatorEditor } from "../../PageDesigner/PageNavigatorEditor";
+import { ThemeEditor } from "../../PageDesigner/ThemeEditor";
+import { cleanThemeConfig } from "../../../utils/uiTheme";
 import { GenericButton } from "../FormElements/GenericButton";
 import { CreatePageModal } from "../Modals/CreatePageModal";
 import { CreateWithJsonModal } from "../Modals/CreateWithJsonModal";
@@ -65,6 +67,7 @@ const pageEditorSnapshot = (page: PageModel) => JSON.stringify({
   requests: page.requests || [],
   subPage: page.subPage || null,
   pageNavigator: page.pageNavigator || null,
+  theme: page.theme || null,
 });
 
 export const PagesSection: React.FC = () => {
@@ -175,6 +178,7 @@ const PagesSectionWorkspace: React.FC = () => {
     sections: page.sections,
     subPage: page.subPage,
     pageNavigator: page.pageNavigator,
+    theme: page.theme,
   });
 
   const handleMovePage = async (index: number, direction: "up" | "down") => {
@@ -256,6 +260,7 @@ const PagesSectionWorkspace: React.FC = () => {
         sections: page.sections,
         subPage: page.subPage,
         pageNavigator: page.pageNavigator,
+        theme: page.theme,
       },
     });
   };
@@ -270,6 +275,7 @@ const PagesSectionWorkspace: React.FC = () => {
       // Use flat structure (backward compatible with Go model)
       const sections = gridSections;
       const filters = editingPage.filters ?? [];
+      const theme = cleanThemeConfig(editingPage.theme);
       const requestIssues = [...validatePageRequests(editingPage), ...validatePageRequestGraph(editingPage)];
       if (requestIssues.length) throw new Error(requestIssues[0].message);
 
@@ -292,13 +298,15 @@ const PagesSectionWorkspace: React.FC = () => {
           subPage: editingPage.subPage,
           sections: sections,
           pageNavigator: editingPage.pageNavigator,
+          theme: theme ?? null,
         },
       });
-      setSavedEditorSnapshot(pageEditorSnapshot({ ...draftAtSave, filters, sections }));
+      setSavedEditorSnapshot(pageEditorSnapshot({ ...draftAtSave, filters, sections, theme }));
       setEditingPage((current) => current && {
         ...current,
         ...(current.sections === draftAtSave.sections ? { sections } : {}),
         ...(current.filters === draftAtSave.filters ? { filters } : {}),
+        ...(current.theme === draftAtSave.theme ? { theme } : {}),
       });
     } catch (error) {
       setSaveError(t("Your page could not be saved. Your changes are still here. Please try again."));
@@ -336,6 +344,7 @@ const PagesSectionWorkspace: React.FC = () => {
         sections: page.sections,
         subPage: page.subPage,
         pageNavigator: page.pageNavigator,
+        theme: page.theme,
       },
     });
   };
@@ -363,6 +372,7 @@ const PagesSectionWorkspace: React.FC = () => {
         sections: page.sections,
         subPage: page.subPage,
         pageNavigator: page.pageNavigator,
+        theme: page.theme,
       },
     });
   };
@@ -804,6 +814,7 @@ const PagesSectionWorkspace: React.FC = () => {
                   ))}
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-2 border-l border-ui-border pl-4">
+                    <VisualBuilderPageLink page={editingPage} canEdit={canCreatePages} />
                     <GenericButton variant="ghost" size="sm" className="min-h-10 sm:min-h-8" disabled={isSavingPage} onClick={requestCloseDesigner}>{t("Cancel")}</GenericButton>
                     <GenericButton size="sm" className="min-h-10 sm:min-h-8" isLoading={isSavingPage} disabled={!editingPage.name.trim()} data-primary-action="true" onClick={() => { void handleSavePageStructure(editingPage.sections || []).catch(() => {}); }}>{isSavingPage ? t("Saving…") : t("Save Page")}</GenericButton>
                   </div>
@@ -844,10 +855,10 @@ const PagesSectionWorkspace: React.FC = () => {
               )}
               {editorTab === "settings" && (
                 <div role="tabpanel" id="page-editor-panel-settings" aria-labelledby="page-editor-tab-settings" className="h-full overflow-y-auto p-4 sm:p-6">
-                  <div className="mx-auto max-w-3xl">
-                    <div className="mb-5">
+                  <div className="mx-auto max-w-5xl space-y-6">
+                    <div>
                       <h2 className="text-lg font-semibold text-ui-foreground">Page settings</h2>
-                      <p className="mt-1 text-sm text-ui-muted">Edit the identity shown in project navigation.</p>
+                      <p className="mt-1 text-sm text-ui-muted">Edit the identity and appearance for this page.</p>
                     </div>
                     <section className="rounded-ui-lg border border-ui-border bg-ui-surface p-5 sm:p-6">
                       <div className="grid gap-5 sm:grid-cols-2">
@@ -870,12 +881,27 @@ const PagesSectionWorkspace: React.FC = () => {
                         <div className="mt-1 font-mono text-sm text-ui-foreground">/{editingPage.slug || "—"}</div>
                       </div>
                     </section>
+                    <section aria-labelledby="page-appearance-heading" className="rounded-ui-lg border border-ui-border bg-ui-surface p-5 sm:p-6">
+                      <div className="mb-4">
+                        <h3 id="page-appearance-heading" className="text-base font-semibold text-ui-foreground">Appearance</h3>
+                        <p className="mt-1 text-sm text-ui-muted">Choose the theme preset, light/dark/system mode, typography, and colors for this page.</p>
+                      </div>
+                      <ThemeEditor
+                        scope="page"
+                        value={editingPage.theme}
+                        disabled={isSavingPage}
+                        onChange={(theme) =>
+                          setEditingPage((currentPage) =>
+                            currentPage ? { ...currentPage, theme } : currentPage,
+                          )
+                        }
+                      />
+                    </section>
                   </div>
                 </div>
               )}
               {editorTab === "content" && (
               <div role="tabpanel" id="page-editor-panel-content" aria-labelledby="page-editor-tab-content" className="h-full">
-              <div className="px-4 py-2"><VisualBuilderPageLink page={editingPage} canEdit={canCreatePages} /></div>
               <PageDesigner
                 sections={designerGridSections(editingPage.sections || []) as any}
                 pageSections={editingPage.sections || []}

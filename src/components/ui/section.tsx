@@ -42,14 +42,14 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        "mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
+        "mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
         className,
       )}
       {...props}
     >
       <div className="min-w-0">
-        <h2 className="text-[17px] font-semibold tracking-tight text-ui-foreground">{title}</h2>
-        {description && <div className="mt-1 text-sm leading-6 text-ui-muted">{description}</div>}
+        <h2 className="text-base font-semibold tracking-tight text-ui-foreground">{title}</h2>
+        {description && <div className="mt-0.5 text-[13px] leading-5 text-ui-muted">{description}</div>}
       </div>
       {actions}
     </div>

@@ -354,6 +354,7 @@ export interface PageTableActionConfig {
 }
 
 export interface PageTableComponentConfig {
+  theme?: import("../uiTheme/types").UIThemeConfig;
   actionsColumnLabel?: string;
   searchPlaceholder?: string;
   dataMode?: "paginated" | "all" | "arrayField";
@@ -638,6 +639,7 @@ export interface Section {
 }
 
 export interface PageModel {
+  theme?: import("../uiTheme/types").UIThemeConfig;
   requests?: PageRequestDefinition[];
   id?: string;
   _id?: string; // For factory compatibility
@@ -660,6 +662,7 @@ export interface PageModel {
 }
 
 export interface CreatePagePayload {
+  theme?: import("../uiTheme/types").UIThemeConfig;
   requests?: PageRequestDefinition[];
   name: string;
   variables?: PageVariableDefinition[];
@@ -680,6 +683,7 @@ export interface CreatePagePayload {
 }
 
 export interface UpdatePagePayload {
+  theme?: import("../uiTheme/types").UIThemeConfig | null;
   requests?: PageRequestDefinition[];
   name?: string;
   variables?: PageVariableDefinition[];

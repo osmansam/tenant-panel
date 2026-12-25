@@ -1,25 +1,136 @@
-import { CHART_TYPES } from "./designerConstants";
-import React from "react";
-import { FiEdit2, FiGrid, FiPlus, FiTrash2 } from "react-icons/fi";
-import { MdBarChart, MdTab, MdTableChart } from "react-icons/md";
-import { Input } from "../ui";
-import { ComponentBlock, GridCell } from "../../types/page";
+import React, { Fragment, type ReactNode } from "react";
+import {
+  FiBarChart2, FiDatabase, FiEdit2, FiFileText, FiFilter, FiFolder, FiGrid, FiLayout, FiPlus, FiSliders, FiTable, FiTrash2,
+} from "react-icons/fi";
+import type { IconType } from "react-icons";
+import type { ComponentBlock, GridCell } from "../../types/page";
 import type { PageFilterDefinition } from "../../utils/api/page";
+import { Input } from "../ui";
+import { ComponentSketch } from "./ComponentSketch";
+import { componentName, componentTypeLabel, dashboardConfigOf, humanize } from "./componentSummary";
 
 export interface CellEditorProps {
   cell: GridCell;
   filters: PageFilterDefinition[];
-  schemas: string[];
   isSelected: boolean;
   onSelect: () => void;
   onUpdate: (updates: Partial<GridCell>) => void;
   onDelete: () => void;
   onAddComponent: () => void;
+  onAddDashboardBlock: () => void;
   onAddPageFilter: () => void;
   onEditPageFilter: (filter: PageFilterDefinition) => void;
   onDeletePageFilter: (filterId: string) => void;
   onDeleteComponent: (componentId: string) => void;
   onEditComponent: (component: ComponentBlock) => void;
+}
+
+const TYPE_ICONS: Record<string, IconType> = {
+  table: FiTable,
+  relationMatrix: FiTable,
+  tabPanel: FiFolder,
+  form: FiFileText,
+  text: FiFileText,
+  custom: FiLayout,
+  infoBlocks: FiGrid,
+  distributionBlocks: FiGrid,
+};
+
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus";
+const ICON_BUTTON = `flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-md text-ui-muted transition-colors hover:bg-ui-surface-subtle hover:text-ui-foreground ${FOCUS}`;
+const DELETE_BUTTON = `flex h-8 w-8 shrink-0 items-center justify-center rounded-ui-md text-ui-muted transition-colors hover:bg-ui-danger-subtle hover:text-ui-danger ${FOCUS}`;
+
+const PLACEMENT = [
+  ["row", "Row"],
+  ["column", "Column"],
+  ["rowSpan", "Row Span"],
+  ["colSpan", "Col Span"],
+] as const;
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** What the component is and what fills it, e.g. "Table · orders · 6 columns". */
+const detailsOf = (component: ComponentBlock): string[] => {
+  const { dataBinding: binding, table, relationMatrix: matrix, tabs } = component;
+  const dashboard = dashboardConfigOf(component);
+  const theme = table?.theme && (table.theme.preset || table.theme.mode || "custom");
+  return [
+    dashboard ? (dashboard.source === "static" ? "Typed-in data" : "Preview uses sample data") : "",
+    matrix ? `${matrix.rowSchemaName} × ${matrix.columnSchemaName}` : "",
+    !binding && component.form ? component.form.schemaName : "",
+    table?.columns?.length ? plural(table.columns.length, "column") : "",
+    table?.filterPanel?.inputs?.length ? plural(table.filterPanel.inputs.length, "filter") : "",
+    theme ? `${humanize(theme)} theme` : "",
+    tabs?.length ? plural(tabs.length, "tab") : "",
+  ].filter(Boolean);
+};
+
+function DataSource({ binding }: { binding: NonNullable<ComponentBlock["dataBinding"]> }) {
+  const process = binding.pipelineName || binding.workflowName;
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1" title={`Data from ${binding.kind}`}>
+      <FiDatabase aria-hidden="true" size={11} className="shrink-0" />
+      <span className="truncate font-mono">{process || binding.schemaName}</span>
+      {process && binding.schemaName && <span className="truncate">in {binding.schemaName}</span>}
+    </span>
+  );
+}
+
+function ComponentCard({ component, onEdit, onDelete }: {
+  component: ComponentBlock;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const Icon = TYPE_ICONS[component.type] ?? FiBarChart2;
+  const type = componentTypeLabel(component);
+  const name = componentName(component);
+  const binding = component.dataBinding;
+  const facts: ReactNode[] = [
+    ...(name !== type ? [type] : []),
+    ...(binding && (binding.schemaName || binding.pipelineName || binding.workflowName) ? [<DataSource binding={binding} />] : []),
+    ...detailsOf(component),
+  ];
+  return (
+    <article className="group/component relative rounded-ui-lg border border-ui-border bg-ui-surface transition-shadow focus-within:border-ui-border-strong hover:border-ui-border-strong hover:shadow-ui-sm">
+      <div className="flex items-center gap-2.5 py-2 pl-3 pr-2">
+        <Icon aria-hidden="true" size={15} className="shrink-0 text-ui-muted" />
+        <div className="min-w-0 flex-1">
+          <h4 className="truncate text-[13px] font-semibold text-ui-foreground">{name}</h4>
+          <p className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-ui-muted">
+            {facts.map((fact, index) => (
+              <Fragment key={index}>
+                {index > 0 && <span aria-hidden="true">·</span>}
+                {typeof fact === "string" ? <span>{fact}</span> : fact}
+              </Fragment>
+            ))}
+          </p>
+        </div>
+        {/* The button's hit area covers the whole card, so clicking the preview opens the editor. */}
+        <button
+          type="button"
+          onClick={onEdit}
+          title="Edit Component"
+          aria-label={`Edit ${name}`}
+          className={`flex h-8 shrink-0 items-center gap-1.5 rounded-ui-md px-2.5 text-xs font-medium text-ui-muted transition-colors after:absolute after:inset-0 after:rounded-ui-lg after:content-[''] hover:text-ui-foreground group-hover/component:text-ui-foreground ${FOCUS}`}
+        >
+          <FiEdit2 aria-hidden="true" size={13} />
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          title="Delete Component"
+          aria-label={`Delete ${name}`}
+          className={`relative z-10 ${DELETE_BUTTON}`}
+        >
+          <FiTrash2 aria-hidden="true" size={14} />
+        </button>
+      </div>
+      <div className="rounded-b-ui-lg border-t border-ui-border bg-ui-page p-3">
+        <ComponentSketch component={component} />
+      </div>
+    </article>
+  );
 }
 
 export const CellEditor: React.FC<CellEditorProps> = ({
@@ -30,328 +141,111 @@ export const CellEditor: React.FC<CellEditorProps> = ({
   onUpdate,
   onDelete,
   onAddComponent,
+  onAddDashboardBlock,
   onAddPageFilter,
   onEditPageFilter,
   onDeletePageFilter,
   onDeleteComponent,
   onEditComponent,
 }) => {
+  const place = `${cell.row},${cell.column}`;
+  const isEmpty = cell.components.length === 0;
   return (
     <div
-      className={`group relative border-2 rounded-xl p-4 min-h-[180px] transition-all ${
-        isSelected
-          ? "border-ui-primary bg-ui-active-subtle/50 shadow-md"
-          : "border-ui-border hover:border-ui-border-strong bg-white hover:shadow-sm"
+      className={`flex min-w-0 flex-col rounded-ui-xl border bg-ui-surface p-2 transition-colors ${
+        isSelected ? "border-ui-ink ring-1 ring-ui-ink" : "border-ui-border"
       }`}
       style={{
         gridRow: `${cell.row} / span ${cell.rowSpan || 1}`,
         gridColumn: `${cell.column} / span ${cell.colSpan || 1}`,
       }}
     >
-      {/* Cell Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div
-            className={`p-1 rounded-md ${
-              isSelected
-                ? "bg-ui-ink text-white"
-                : "bg-ui-surface-subtle text-ui-muted"
-            }`}
-          >
-            <FiGrid size={14} />
-          </div>
-          <span className="text-xs font-semibold text-ui-foreground">
-            Cell {cell.row},{cell.column}
-          </span>
-        </div>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            aria-label={`Select cell ${cell.row},${cell.column}`}
-            aria-pressed={isSelected}
-            onClick={onSelect}
-            className="px-2 py-1 text-xs font-medium text-ui-foreground bg-ui-active-subtle rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus"
-          >
-            Select cell
-          </button>
-          <button
-            type="button"
-            onClick={onAddComponent}
-            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-success bg-ui-success-subtle hover:bg-ui-success-subtle rounded-md transition-all flex items-center gap-1"
-            title="Add component"
-          >
-            <FiPlus size={13} />
-            <span>Add</span>
-          </button>
-          <button
-            type="button"
-            onClick={onAddPageFilter}
-            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-foreground bg-ui-active-subtle hover:bg-ui-active-subtle rounded-md transition-all flex items-center gap-1"
-            title="Add page filter"
-          >
-            <FiPlus size={13} />
-            <span>Filter</span>
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-danger bg-ui-danger-subtle hover:bg-ui-danger-subtle rounded-md transition-all flex items-center gap-1"
-            title="Delete cell"
-          >
-            <FiTrash2 size={13} />
-            <span>Delete</span>
-          </button>
-        </div>
+      <div className="mb-1.5 flex items-center gap-0.5">
+        <button
+          type="button"
+          aria-label={`Select cell ${place}`}
+          aria-pressed={isSelected}
+          title="Position and size"
+          onClick={onSelect}
+          className={`mr-auto flex h-8 min-w-0 items-center gap-1.5 rounded-ui-md px-2 text-xs font-medium transition-colors ${FOCUS} ${
+            isSelected ? "bg-ui-ink text-white" : "text-ui-muted hover:bg-ui-surface-subtle hover:text-ui-foreground"
+          }`}
+        >
+          <FiSliders aria-hidden="true" size={13} className="shrink-0" />
+          <span className="truncate">Cell {place}</span>
+        </button>
+        <button type="button" onClick={onAddComponent} className={ICON_BUTTON} title="Add component" aria-label={`Add component to cell ${place}`}>
+          <FiPlus aria-hidden="true" size={16} />
+        </button>
+        <button type="button" onClick={onAddPageFilter} className={ICON_BUTTON} title="Add page filter" aria-label={`Add page filter to cell ${place}`}>
+          <FiFilter aria-hidden="true" size={14} />
+        </button>
+        <button type="button" onClick={onDelete} className={DELETE_BUTTON} title="Delete cell" aria-label={`Delete cell ${place}`}>
+          <FiTrash2 aria-hidden="true" size={14} />
+        </button>
       </div>
 
-      {/* Cell Controls - Show when selected */}
       {isSelected && (
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <div>
-            <label className="block"><span className="block text-[10px] font-medium text-ui-muted mb-1 uppercase tracking-wide">
-              Row
-            </span>
-            <Input
-              type="number"
-              value={cell.row}
-              onChange={(e) => onUpdate({ row: parseInt(e.target.value) || 1 })}
-              className="w-full px-2 py-1.5 text-xs border border-ui-border rounded-md focus:outline-none focus:ring-2 focus:ring-ui-focus focus:border-transparent"
-              min="1"
-            /></label>
-          </div>
-          <div>
-            <label className="block"><span className="block text-[10px] font-medium text-ui-muted mb-1 uppercase tracking-wide">
-              Column
-            </span>
-            <Input
-              type="number"
-              value={cell.column}
-              onChange={(e) =>
-                onUpdate({ column: parseInt(e.target.value) || 1 })
-              }
-              className="w-full px-2 py-1.5 text-xs border border-ui-border rounded-md focus:outline-none focus:ring-2 focus:ring-ui-focus focus:border-transparent"
-              min="1"
-            /></label>
-          </div>
-          <div>
-            <label className="block"><span className="block text-[10px] font-medium text-ui-muted mb-1 uppercase tracking-wide">
-              Row Span
-            </span>
-            <Input
-              type="number"
-              value={cell.rowSpan || 1}
-              onChange={(e) =>
-                onUpdate({ rowSpan: parseInt(e.target.value) || 1 })
-              }
-              className="w-full px-2 py-1.5 text-xs border border-ui-border rounded-md focus:outline-none focus:ring-2 focus:ring-ui-focus focus:border-transparent"
-              min="1"
-            /></label>
-          </div>
-          <div>
-            <label className="block"><span className="block text-[10px] font-medium text-ui-muted mb-1 uppercase tracking-wide">
-              Col Span
-            </span>
-            <Input
-              type="number"
-              value={cell.colSpan || 1}
-              onChange={(e) =>
-                onUpdate({ colSpan: parseInt(e.target.value) || 1 })
-              }
-              className="w-full px-2 py-1.5 text-xs border border-ui-border rounded-md focus:outline-none focus:ring-2 focus:ring-ui-focus focus:border-transparent"
-              min="1"
-            /></label>
-          </div>
+        <div className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-2 rounded-ui-lg bg-ui-surface-subtle p-2.5">
+          {PLACEMENT.map(([key, label]) => (
+            <label key={key} className="block">
+              <span className="mb-1 block text-[11px] font-medium text-ui-muted">{label}</span>
+              <Input
+                type="number"
+                min="1"
+                value={cell[key] || 1}
+                onChange={(event) => onUpdate({ [key]: parseInt(event.target.value) || 1 })}
+                className="w-full px-2 py-1.5 text-xs"
+              />
+            </label>
+          ))}
         </div>
       )}
 
-      {/* Components List */}
-      <div className="space-y-2">
+      <div className="flex flex-1 flex-col gap-2">
         {filters.map((filter) => (
-          <div
-            key={filter.id}
-            className="group/filter p-3 bg-ui-active-subtle border border-ui-border rounded-lg hover:border-ui-primary hover:shadow-sm transition-all"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-semibold text-ui-foreground">
-                  {filter.label || filter.key}
-                </div>
-                <div className="text-[11px] text-ui-foreground font-mono">
-                  {filter.key} · {filter.type}
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onEditPageFilter(filter)}
-                  className="opacity-0 group-hover/filter:opacity-100 group-focus-within/filter:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-foreground bg-ui-active-subtle hover:bg-ui-active-subtle rounded-md transition-all flex items-center gap-1"
-                  title="Edit Page Filter"
-                >
-                  <FiEdit2 size={12} />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeletePageFilter(filter.id)}
-                  className="opacity-0 group-hover/filter:opacity-100 group-focus-within/filter:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-danger bg-ui-danger-subtle hover:bg-ui-danger-subtle rounded-md transition-all flex items-center gap-1"
-                  title="Delete Page Filter"
-                >
-                  <FiTrash2 size={12} />
-                  <span>Delete</span>
-                </button>
-              </div>
+          <div key={filter.id} className="flex items-center gap-2.5 rounded-ui-lg border border-ui-border py-1.5 pl-3 pr-2">
+            <FiFilter aria-hidden="true" size={14} className="shrink-0 text-ui-muted" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-semibold text-ui-foreground">{filter.label || filter.key}</div>
+              <div className="truncate font-mono text-[11px] text-ui-muted">{filter.key} · {filter.type}</div>
             </div>
+            <button type="button" onClick={() => onEditPageFilter(filter)} className={ICON_BUTTON} title="Edit Page Filter" aria-label={`Edit filter ${filter.label || filter.key}`}>
+              <FiEdit2 aria-hidden="true" size={13} />
+            </button>
+            <button type="button" onClick={() => onDeletePageFilter(filter.id)} className={DELETE_BUTTON} title="Delete Page Filter" aria-label={`Delete filter ${filter.label || filter.key}`}>
+              <FiTrash2 aria-hidden="true" size={14} />
+            </button>
           </div>
         ))}
-        {cell.components.length === 0 ? (
-          <div className="text-center py-6">
-            <p className="text-xs text-ui-placeholder mb-2">
-              {filters.length > 0
-                ? "No components"
-                : "No components or filters"}
-            </p>
-            <button
-              type="button"
-              onClick={onAddComponent}
-              className="text-xs text-ui-muted hover:text-ui-foreground font-medium"
-            >
-              Add your first component
-            </button>
-            <button
-              type="button"
-              onClick={onAddPageFilter}
-              className="ml-3 text-xs text-ui-foreground hover:text-ui-foreground font-medium"
-            >
-              Add page filter
-            </button>
+        {isEmpty ? (
+          <div className="flex min-h-28 flex-1 flex-col items-center justify-center gap-2.5 rounded-ui-lg border border-dashed border-ui-border-strong p-4 text-center">
+            <p className="text-xs text-ui-muted">What should go here?</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {([["Component", FiTable, onAddComponent], ["Dashboard block", FiBarChart2, onAddDashboardBlock]] as const).map(([label, Icon, onClick]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={onClick}
+                  className={`flex h-8 items-center gap-1.5 rounded-ui-md border border-ui-border bg-ui-surface px-3 text-xs font-medium text-ui-foreground hover:bg-ui-surface-subtle ${FOCUS}`}
+                >
+                  <Icon aria-hidden="true" size={13} />
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           cell.components.map((component) => (
-            <div
+            <ComponentCard
               key={component.id}
-              className="group p-3 bg-white border border-ui-border rounded-lg hover:border-ui-primary hover:shadow-sm transition-all"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  {component.type === "table" && (
-                    <div className="p-1 bg-ui-active-subtle rounded-md">
-                      <MdTableChart className="text-ui-primary" size={14} />
-                    </div>
-                  )}
-                  {component.type === "relationMatrix" && (
-                    <div className="p-1 bg-ui-active-subtle rounded-md">
-                      <MdTableChart className="text-ui-primary" size={14} />
-                    </div>
-                  )}
-                  {component.type === "tabPanel" && (
-                    <div className="p-1 bg-purple-100 rounded-md">
-                      <MdTab className="text-purple-600" size={14} />
-                    </div>
-                  )}
-                  {CHART_TYPES.find((c) => c.value === component.type) && (
-                    <div className="p-1 bg-ui-success-subtle rounded-md">
-                      <MdBarChart className="text-ui-success" size={14} />
-                    </div>
-                  )}
-                  <span className="text-xs font-semibold text-ui-foreground capitalize">
-                    {component.type === "custom" && component.props?.visualBuilder ? "Visual component" : component.type}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onEditComponent(component)}
-                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-foreground bg-ui-active-subtle hover:bg-ui-active-subtle rounded-md transition-all flex items-center gap-1"
-                    title="Edit Component"
-                  >
-                    <FiEdit2 size={12} />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteComponent(component.id)}
-                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-2 py-1 text-xs font-medium text-ui-danger bg-ui-danger-subtle hover:bg-ui-danger-subtle rounded-md transition-all flex items-center gap-1"
-                    title="Delete Component"
-                  >
-                    <FiTrash2 size={12} />
-                    <span>Delete</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Component Details */}
-              <div className="text-[11px] space-y-1 text-ui-muted">
-                {component.title && (
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-medium text-ui-muted min-w-[45px]">
-                      Title:
-                    </span>
-                    <span className="text-ui-foreground">{component.title}</span>
-                  </div>
-                )}
-
-                {component.dataBinding && (
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-medium text-ui-muted min-w-[45px]">
-                      Data:
-                    </span>
-                    {component.dataBinding.kind === "schema" ? (
-                      <span className="font-mono text-ui-primary bg-ui-active-subtle px-1.5 py-0.5 rounded">
-                        {component.dataBinding.schemaName}
-                      </span>
-                    ) : component.dataBinding.kind === "pipeline" ? (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <span className="font-mono text-ui-success bg-ui-success-subtle px-1.5 py-0.5 rounded">
-                          {component.dataBinding.pipelineName}
-                        </span>
-                        <span className="text-ui-placeholder">in</span>
-                        <span className="font-mono text-ui-primary bg-ui-active-subtle px-1.5 py-0.5 rounded">
-                          {component.dataBinding.schemaName}
-                        </span>
-                      </div>
-                    ) : component.dataBinding.kind === "workflow" ? (
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <span className="font-mono text-ui-warning bg-ui-warning-subtle px-1.5 py-0.5 rounded">
-                          {component.dataBinding.workflowName}
-                        </span>
-                        <span className="text-ui-placeholder">in</span>
-                        <span className="font-mono text-ui-primary bg-ui-active-subtle px-1.5 py-0.5 rounded">
-                          {component.dataBinding.schemaName}
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-
-                {component.relationMatrix && (
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-medium text-ui-muted min-w-[45px]">
-                      Matrix:
-                    </span>
-                    <span className="font-mono text-ui-foreground bg-ui-active-subtle px-1.5 py-0.5 rounded">
-                      {component.relationMatrix.rowSchemaName} × {component.relationMatrix.columnSchemaName}
-                    </span>
-                  </div>
-                )}
-
-                {component.tabs && component.tabs.length > 0 && (
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-medium text-ui-muted min-w-[45px]">
-                      Tabs:
-                    </span>
-                    <span className="text-ui-foreground">
-                      {component.tabs.length} tab
-                      {component.tabs.length > 1 ? "s" : ""}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+              component={component}
+              onEdit={() => onEditComponent(component)}
+              onDelete={() => onDeleteComponent(component.id)}
+            />
           ))
         )}
       </div>
     </div>
   );
 };
-
-// Component Modal

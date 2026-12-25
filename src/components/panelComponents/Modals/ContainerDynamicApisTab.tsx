@@ -46,7 +46,7 @@ export function ContainerDynamicApisTab({
         {(container.dynamicApis || []).map((dynamicApi, index) => (
           <div
             key={dynamicApi.name || index}
-            className="rounded-ui-md bg-ui-surface-subtle p-4 transition-colors hover:bg-ui-surface-subtle"
+            className="rounded-ui-lg border border-ui-border p-4 transition-colors hover:border-ui-border-hover"
           >
             <div className="flex items-start justify-between">
               <div className="min-w-0 flex-1">

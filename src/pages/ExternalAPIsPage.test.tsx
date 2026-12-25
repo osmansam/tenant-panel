@@ -15,17 +15,18 @@ it("distinguishes loading and retryable credential errors", async () => { state.
 it("connects and disconnects one project and confirms global revocation", async () => {
   state.credentials = [{ id: "shared", name: "Vendor", scope: "tenant", authType: "bearer", allowedDomains: ["api.vendor.com"], grantedProjectIds: [] }];
   const user = userEvent.setup(); const { rerender } = render(<ExternalAPIsPage />);
-  await user.click(screen.getByLabelText("Project for Vendor")); await user.click(screen.getByRole("option", { name: "First project" })); await user.click(screen.getByRole("button", { name: "Connect Vendor" }));
+  await user.click(screen.getByRole("button", {name:"Manage access for Vendor"}));
+  await user.click(screen.getByLabelText("Project for Vendor")); await user.click(screen.getByRole("option", { name: "First project" })); await user.click(screen.getByRole("button", { name: "Connect project to Vendor" }));
   await waitFor(() => expect(state.action).toHaveBeenCalledWith({ action: "grant", credentialId: "shared", projectId: "p1" }));
   state.credentials = [{ ...state.credentials[0], grantedProjectIds: ["p1"] }]; rerender(<ExternalAPIsPage />);
   await user.click(screen.getByRole("button", { name: "Disconnect First project from Vendor" }));
   expect(state.action).toHaveBeenCalledWith({ action: "disconnect", credentialId: "shared", projectId: "p1" });
-  await user.click(screen.getByRole("button", { name: "Revoke Vendor" })); expect(screen.getByRole("dialog")).toHaveTextContent("every connected project");
+  await user.click(screen.getByRole("button", { name: "Revoke for all projects using Vendor" })); expect(screen.getByRole("dialog")).toHaveTextContent("every connected project");
   await user.click(screen.getByRole("button", { name: "Revoke for all projects" })); await waitFor(() => expect(state.action).toHaveBeenCalledWith({ action: "revoke", credentialId: "shared" }));
 });
 it("explicitly promotes a legacy project key without replacing its ID", async () => {
  state.credentials = [{ id: "legacy", name: "Old vendor", projectId: "p1", authType: "bearer", allowedDomains: ["api.vendor.com"] }]; render(<ExternalAPIsPage />);
- await userEvent.click(screen.getByRole("button", { name: "Promote Old vendor" })); expect(screen.getByRole("dialog")).toHaveTextContent("original project keeps access");
+ await userEvent.click(screen.getByRole("button", { name: "Promote to shared: Old vendor" })); expect(screen.getByRole("dialog")).toHaveTextContent("original project keeps access");
  await userEvent.click(screen.getByRole("button", { name: "Promote to shared" })); await waitFor(() => expect(state.action).toHaveBeenCalledWith({ action: "promote", credentialId: "legacy" }));
 });
 it("retains credential form values and shows actionable save errors", async () => {
@@ -36,4 +37,50 @@ it("retains credential form values and shows actionable save errors", async () =
 
 it("denies a project-scoped identity even when tenant roles or ownership metadata remain in memory", () => {
  state.projectScope = true; render(<ExternalAPIsPage />); expect(screen.getByText("Access denied")).toBeInTheDocument();
+});
+
+
+it("separates shared keys from project-only keys and searches connected project names", async () => {
+  state.credentials = [
+    { id: "shared", name: "Warehouse", scope: "tenant", authType: "bearer", allowedDomains: ["warehouse.example.com"], grantedProjectIds: ["p1"] },
+    { id: "legacy", name: "Legacy vendor", projectId: "p1", authType: "bearer", allowedDomains: ["legacy.example.com"] },
+  ];
+  const user = userEvent.setup(); render(<ExternalAPIsPage />);
+  await user.click(screen.getByRole("tab", { name: /Shared credentials/ }));
+  expect(screen.getByText("Warehouse")).toBeInTheDocument();
+  expect(screen.queryByText("Legacy vendor")).not.toBeInTheDocument();
+  await user.type(screen.getByRole("searchbox", { name: "Search external API credentials" }), "FIRST PROJECT");
+  expect(screen.getByText("Warehouse")).toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: /Project-only credentials/ }));
+  expect(screen.getByText("Legacy vendor")).toBeInTheDocument();
+  expect(screen.queryByText("Warehouse")).not.toBeInTheDocument();
+});
+
+it("filters credential status and recovers from no matches without mutating credentials", async () => {
+  state.credentials = [
+    { id: "active", name: "Active vendor", scope: "tenant", authType: "bearer", allowedDomains: ["api.vendor.com"], grantedProjectIds: [] },
+    { id: "revoked", name: "Retired vendor", scope: "tenant", authType: "bearer", allowedDomains: ["old.vendor.com"], revokedAt: "2025-01-01T00:00:00Z", grantedProjectIds: [] },
+  ];
+  const user = userEvent.setup(); render(<ExternalAPIsPage />);
+  await user.click(screen.getByLabelText("Credential status"));
+  await user.click(screen.getByRole("option", { name: "Revoked" }));
+  expect(screen.getByText("Retired vendor")).toBeInTheDocument();
+  expect(screen.queryByText("Active vendor")).not.toBeInTheDocument();
+  await user.type(screen.getByRole("searchbox", { name: "Search external API credentials" }), "missing");
+  expect(screen.getByRole("status", { name: "No matching credentials" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(screen.getByText("Active vendor")).toBeInTheDocument();
+  expect(state.action).not.toHaveBeenCalled();
+});
+
+it("discloses project access per credential and retains selected projects when navigating", async () => {
+  state.credentials = [{ id: "shared", name: "Vendor", scope: "tenant", authType: "bearer", allowedDomains: ["api.vendor.com"], grantedProjectIds: [] }];
+  const user = userEvent.setup(); render(<ExternalAPIsPage />);
+  expect(screen.queryByLabelText("Project for Vendor")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Manage access for Vendor" }));
+  await user.click(screen.getByLabelText("Project for Vendor"));
+  await user.click(screen.getByRole("option", { name: "First project" }));
+  await user.click(screen.getByRole("tab", { name: /Project-only credentials/ }));
+  await user.click(screen.getByRole("tab", { name: /Shared credentials/ }));
+  expect(screen.getByRole("button", { name: "Connect project to Vendor" })).toBeEnabled();
 });

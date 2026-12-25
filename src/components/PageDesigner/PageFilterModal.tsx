@@ -147,9 +147,9 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
   );
 
   return (
-    <div data-modal-layer="110" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-ui-lg border border-ui-border bg-ui-surface p-6 text-ui-foreground shadow-ui-dialog">
-        <h3 id={titleId} className="text-lg font-semibold text-ui-foreground">
+    <div data-modal-layer="110" className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-ui-xl border border-ui-border bg-ui-surface p-6 text-ui-foreground shadow-ui-dialog">
+        <h3 id={titleId} className="text-base font-semibold text-ui-foreground">
           {filter ? "Edit Page Filter" : "Add Page Filter"}
         </h3>
         <p className="mt-1 text-sm text-ui-muted">
@@ -157,7 +157,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
         </p>
 
         <div className="mt-5 space-y-4">
-          <label className="block text-sm font-medium text-ui-foreground">
+          <label className="block text-[13px] font-medium text-ui-foreground">
             Label
             <Input
               className="mt-1 w-full"
@@ -166,7 +166,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
               placeholder="Status"
             />
           </label>
-          <label className="block text-sm font-medium text-ui-foreground">
+          <label className="block text-[13px] font-medium text-ui-foreground">
             Key
             <Input
               className="mt-1 w-full font-mono"
@@ -175,7 +175,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
               placeholder="status"
             />
           </label>
-          <label className="block text-sm font-medium text-ui-foreground">
+          <label className="block text-[13px] font-medium text-ui-foreground">
             Type
             <ScalarSelect
               label="Type"
@@ -185,7 +185,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
             />
           </label>
           {type === "monthYear" && (
-            <label className="block text-sm font-medium text-ui-foreground">
+            <label className="block text-[13px] font-medium text-ui-foreground">
               Language
               <ScalarSelect
                 label="Language"
@@ -198,7 +198,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
               />
             </label>
           )}
-          <label className="block text-sm font-medium text-ui-foreground">
+          <label className="block text-[13px] font-medium text-ui-foreground">
             Default mode
             <ScalarSelect
               label="Default mode"
@@ -214,7 +214,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
             />
           </label>
           {defaultMode === "static" && (
-            <label className="block text-sm font-medium text-ui-foreground">
+            <label className="block text-[13px] font-medium text-ui-foreground">
               Default value
               <Input
                 className="mt-1 w-full"
@@ -226,7 +226,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
             </label>
           )}
           {defaultMode === "preset" && (type === "date" || type === "monthYear" || type === "dateRange") && (
-            <label className="block text-sm font-medium text-ui-foreground">
+            <label className="block text-[13px] font-medium text-ui-foreground">
               Default preset
               <ScalarSelect
                 label="Default preset"
@@ -237,7 +237,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
             </label>
           )}
           {(type === "stringArray" || type === "numberArray") && (
-            <label className="block text-sm font-medium text-ui-foreground">
+            <label className="block text-[13px] font-medium text-ui-foreground">
               Array request format
               <ScalarSelect
                 label="Array request format"
@@ -250,7 +250,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
               />
             </label>
           )}
-          <label className="block text-sm font-medium text-ui-foreground">
+          <label className="block text-[13px] font-medium text-ui-foreground">
             Placement
             <ScalarSelect
               label="Placement"
@@ -263,7 +263,7 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
             />
           </label>
           {placementKind === "cell" && (
-            <label className="block text-sm font-medium text-ui-foreground">
+            <label className="block text-[13px] font-medium text-ui-foreground">
               Cell
               <ScalarSelect
                 label="Cell"
@@ -276,12 +276,12 @@ export const PageFilterModal: React.FC<PageFilterModalProps> = ({
         </div>
 
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className="rounded-lg px-4 py-2 text-sm text-ui-foreground" onClick={onClose}>
+          <button type="button" className="ui-focus-ring h-ui-md rounded-ui-md border border-ui-border bg-ui-surface px-3.5 text-[13px] font-medium text-ui-foreground transition-colors hover:border-ui-border-hover hover:bg-ui-page" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="rounded-lg bg-ui-ink px-4 py-2 text-sm font-medium text-white"
+            className="ui-focus-ring h-ui-md rounded-ui-md bg-ui-ink px-3.5 text-[13px] font-medium text-white shadow-ui-button transition-colors hover:bg-ui-ink-hover"
             onClick={() =>
               onSave({
                 id: filter?.id ?? createRuntimeId("pfl"),

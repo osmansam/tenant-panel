@@ -50,7 +50,7 @@ export function TableColumnsTab({
                                   <button
                                     type="button"
                                     onClick={addTableColumn}
-                                    className="inline-flex h-9 items-center gap-1.5 rounded-ui-md border border-ui-primary/25 bg-ui-primary-soft px-3.5 text-xs font-semibold text-ui-primary shadow-ui-sm hover:opacity-90 transition-opacity"
+                                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-ui-md border border-ui-border bg-ui-surface px-3 text-xs font-medium text-ui-foreground shadow-ui-sm transition-colors hover:bg-ui-surface-subtle"
                                   >
                                     <FiPlus size={14} />
                                     Add output field

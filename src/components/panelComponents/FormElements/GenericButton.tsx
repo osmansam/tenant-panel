@@ -149,7 +149,7 @@ const GenericButton = forwardRef<HTMLButtonElement, GenericButtonProps>(
             </span>
           )}
 
-          {children && <span className="truncate">{children}</span>}
+          {children && <span className="truncate [&>svg]:inline-block [&>svg]:align-[-0.125em]">{children}</span>}
 
           {!isLoading && iconRight && (
             <span className="-mr-0.5 inline-flex shrink-0" aria-hidden="true">

@@ -10,6 +10,8 @@ import { logger } from "../logger";
 
 // Project types - Updated to match API response
 export interface Project {
+  website?: boolean;
+  websiteUrl?: string;
   id: string; // API uses id, not _id
   _id: string; // For factory compatibility - mapped from id
   tenantId: string;
@@ -35,6 +37,7 @@ export interface Project {
 }
 
 export interface CreateProjectPayload {
+  website?: boolean;
   name: string;
   slug: string;
   templateProjectId?: string;

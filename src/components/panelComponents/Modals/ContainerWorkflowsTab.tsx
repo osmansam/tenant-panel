@@ -1,3 +1,4 @@
+import { WorkflowOutline } from "../../automation/AutomationOutline";
 import { useTranslation } from "react-i18next";
 import { FiEdit, FiPlayCircle, FiPlus, FiTrash2 } from "react-icons/fi";
 import type { ContainerModel, DynamicWorkflow } from "../../../utils/api/container";
@@ -48,8 +49,8 @@ export function ContainerWorkflowsTab({
             key={workflow.name || index}
             className="bg-ui-surface-subtle rounded-ui-md p-4 hover:bg-ui-surface-subtle transition-colors"
           >
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <span className="font-medium text-ui-foreground">{workflow.name}</span>
                   <Badge variant={workflow.isActive ? "success" : "neutral"}>
@@ -87,6 +88,7 @@ export function ContainerWorkflowsTab({
                   <p className="mb-2 text-xs text-ui-muted">{workflow.description}</p>
                 )}
 
+                <WorkflowOutline steps={workflow.steps || []} />
                 <details className="text-xs">
                   <summary className="cursor-pointer font-medium text-ui-muted hover:text-ui-foreground">
                     {t("View Workflow JSON")}
@@ -118,7 +120,7 @@ export function ContainerWorkflowsTab({
                   )}
               </div>
 
-              <div className="ml-4 flex items-center space-x-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <GenericButton
                   variant="outline"
                   size="sm"

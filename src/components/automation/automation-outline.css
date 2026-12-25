@@ -1,0 +1,13 @@
+.automation-outline { margin:14px 0; padding:0; list-style:none; font-size:12px; }
+.automation-outline > li { position:relative; padding:0 0 14px 0; }
+.automation-outline > li::before { content:""; position:absolute; left:11px; top:24px; bottom:0; border-left:1px solid hsl(var(--ui-border-strong)); }
+.automation-outline > li:last-child { padding-bottom:0; }
+.automation-outline > li:last-child::before { display:none; }
+.automation-outline__step { display:flex; align-items:center; gap:10px; min-height:28px; }
+.automation-outline__step strong { font-weight:600; overflow-wrap:anywhere; }
+.automation-outline__number { display:grid; place-items:center; flex-shrink:0; width:24px; height:24px; border:1px solid hsl(var(--ui-border)); border-radius:var(--ui-radius-sm); background:hsl(var(--ui-surface)); color:hsl(var(--ui-muted-foreground)); font:11px var(--ui-font-mono); }
+.automation-outline__detail { display:block; margin-top:3px; color:hsl(var(--ui-muted-foreground)); font-size:11px; }
+.automation-outline__branch { margin:10px 0 0 32px; padding-left:12px; border-left:1px solid hsl(var(--ui-border)); }
+.automation-outline__branch > p { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:hsl(var(--ui-muted-foreground)); }
+.automation-outline__branch .automation-outline { margin-block:8px; }
+.automation-outline__empty { margin-block:12px; font-size:12px; color:hsl(var(--ui-muted-foreground)); }

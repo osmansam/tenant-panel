@@ -29,6 +29,7 @@ import {
 
 interface RoutePermissionsProps {
   containerId: string;
+  readOnly?: boolean;
 }
 
 interface RouteRow {
@@ -45,9 +46,10 @@ interface RouteRow {
 
 type RouteBooleanFlag = "isActive" | "isAuthenticated" | "isAuthorized";
 
-const RoutePermissions = ({ containerId }: RoutePermissionsProps) => {
+const RoutePermissions = ({ containerId, readOnly = false }: RoutePermissionsProps) => {
   const { t } = useTranslation();
-  const [isEnableEdit, setIsEnableEdit] = useState(false);
+  const [requestedEdit, setIsEnableEdit] = useState(false);
+  const isEnableEdit = requestedEdit && !readOnly;
   const [policyRouteName, setPolicyRouteName] = useState<string | null>(null);
   const [bulkPolicyRoutes, setBulkPolicyRoutes] = useState<RouteRow[] | null>(null);
 
@@ -518,10 +520,10 @@ const RoutePermissions = ({ containerId }: RoutePermissionsProps) => {
   const filters = useMemo(
     () => [
       {
-        label: t("Enable Edit"),
+        label: readOnly ? t("Read-only access") : t("Enable Edit"),
         isUpperSide: true,
         node: (
-          <SwitchButton checked={isEnableEdit} onChange={setIsEnableEdit} />
+          readOnly ? null : <SwitchButton checked={isEnableEdit} onChange={setIsEnableEdit} />
         ),
       },
       ...(isEnableEdit && policyRoutes.length > 0
@@ -543,7 +545,7 @@ const RoutePermissions = ({ containerId }: RoutePermissionsProps) => {
           ]
         : []),
     ],
-    [t, isEnableEdit, policyRoutes]
+    [t, isEnableEdit, policyRoutes, readOnly]
   );
 
   if (!container) {

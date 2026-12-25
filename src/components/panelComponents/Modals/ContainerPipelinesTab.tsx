@@ -1,3 +1,4 @@
+import { PipelineOutline } from "../../automation/AutomationOutline";
 import { useTranslation } from "react-i18next";
 import { FiEdit, FiGitBranch, FiPlus, FiTrash2 } from "react-icons/fi";
 import type { ContainerModel, PipelineStage } from "../../../utils/api/container";
@@ -52,8 +53,8 @@ export function ContainerPipelinesTab({
             key={pipeline.name || index}
             className="bg-ui-surface-subtle rounded-ui-md p-4 hover:bg-ui-surface-subtle transition-colors"
           >
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center space-x-2 mb-2">
                   <span className="font-medium text-ui-foreground">
                     {pipeline.name}
@@ -86,6 +87,7 @@ export function ContainerPipelinesTab({
 
                 {/* Pipeline JSON Preview */}
                 <div className="mt-2">
+                  <PipelineOutline json={pipeline.pipelineJson} />
                   <details className="text-xs">
                     <summary className="cursor-pointer text-ui-muted hover:text-ui-foreground font-medium">
                       {t("View Pipeline JSON")}
@@ -112,7 +114,7 @@ export function ContainerPipelinesTab({
               </div>
 
               {/* Actions */}
-              <div className="flex items-center space-x-2 ml-4">
+              <div className="flex shrink-0 items-center gap-2">
                 <GenericButton
                   variant="outline"
                   size="sm"

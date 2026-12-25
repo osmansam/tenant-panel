@@ -4,6 +4,7 @@ import type { GridSection } from "../../types/page";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui";
 import { GenericButton } from "../panelComponents/FormElements/GenericButton";
 import { SectionOrderControls } from "./SectionOrderControls";
+import { sectionName } from "./componentSummary";
 import type { StructureItem } from "./useDesignerState";
 
 interface SectionListProps {
@@ -21,6 +22,17 @@ interface SectionListProps {
   onSelectVisual: (componentId: string) => void;
   onMoveSection: (from: number, direction: -1 | 1) => void;
 }
+
+/**
+ * The controls sit beside the short second line, so names keep the full width.
+ * While hidden they also ignore taps, so touching a row never deletes it.
+ */
+const rowActions = (selected: boolean) =>
+  `absolute bottom-0.5 right-1.5 flex items-center ${
+    selected
+      ? ""
+      : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+  }`;
 
 export function SectionList({
   navRef,
@@ -41,7 +53,7 @@ export function SectionList({
     <nav
       ref={navRef}
       aria-label="Page structure"
-      className="flex w-full shrink-0 flex-col border-b border-ui-border bg-ui-surface lg:w-64 lg:border-b-0 lg:border-r"
+      className="flex w-full shrink-0 flex-col border-b border-ui-border bg-ui-surface lg:w-72 lg:border-b-0 lg:border-r"
     >
       <div className="flex items-center justify-between gap-3 border-b border-ui-border px-4 py-3">
         <div className="min-w-0">
@@ -54,7 +66,7 @@ export function SectionList({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Add section"
-              className="inline-flex items-center gap-1 rounded-ui-md bg-ui-primary px-3 py-2 text-sm text-white"
+              className="inline-flex h-8 items-center gap-1 rounded-ui-md bg-ui-ink px-3 text-xs font-medium text-white transition-colors hover:bg-ui-ink-hover"
             >
               <FiPlus size={15} />
               Add
@@ -94,7 +106,7 @@ export function SectionList({
                 key={block.id}
                 data-page-section-position={entry.position}
                 tabIndex={-1}
-                className="group relative flex min-w-52 items-center lg:min-w-0"
+                className="group relative flex min-w-60 items-center lg:min-w-0"
               >
                 <button
                   type="button"
@@ -110,21 +122,23 @@ export function SectionList({
                     {entry.position + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{title},</span>{" "}
+                    <span className="block truncate text-sm font-medium">{title}<span className="sr-only">,</span></span>{" "}
                     <span className="block text-xs capitalize text-ui-muted">visual section</span>
                   </span>
                 </button>
-                {orderControls}
-                {onDeleteVisualSection && (
-                  <button
-                    type="button"
-                    aria-label={`Delete visual section ${title}`}
-                    onClick={() => onDeleteVisualSection(block.id)}
-                    className="shrink-0 rounded-md p-1.5 text-ui-muted hover:text-ui-danger"
-                  >
-                    <FiTrash2 size={13} />
-                  </button>
-                )}
+                <div className={rowActions(selectedVisualId === block.id)}>
+                  {orderControls}
+                  {onDeleteVisualSection && (
+                    <button
+                      type="button"
+                      aria-label={`Delete visual section ${title}`}
+                      onClick={() => onDeleteVisualSection(block.id)}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ui-muted hover:bg-ui-danger-subtle hover:text-ui-danger"
+                    >
+                      <FiTrash2 size={13} />
+                    </button>
+                  )}
+                </div>
               </div>
             );
           }
@@ -140,7 +154,7 @@ export function SectionList({
                 key={entry.section.id || `section-${entry.position}`}
                 data-page-section-position={entry.position}
                 tabIndex={-1}
-                className="flex min-w-52 items-center lg:min-w-0"
+                className="flex min-w-60 items-center lg:min-w-0"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-ui-border text-[11px]">
@@ -166,7 +180,7 @@ export function SectionList({
               key={`grid-${entry.position}`}
               data-page-section-position={entry.position}
               tabIndex={-1}
-              className="group relative flex min-w-52 items-center lg:min-w-0"
+              className="group relative flex min-w-60 items-center lg:min-w-0"
             >
               <button
                 type="button"
@@ -189,24 +203,27 @@ export function SectionList({
                   {entry.position + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    Section {entry.position + 1},
+                  <span className="sr-only">Section {entry.position + 1},</span>{" "}
+                  <span className="block truncate text-sm font-medium" title={sectionName(section)}>
+                    {sectionName(section)}
                   </span>{" "}
                   <span className="block truncate text-xs text-ui-muted">
-                    {section.columns} column{section.columns !== 1 ? "s" : ""}, {section.cells.length} cell
+                    {section.columns} column{section.columns !== 1 ? "s" : ""} · {section.cells.length} cell
                     {section.cells.length !== 1 ? "s" : ""}
                   </span>
                 </span>
               </button>
-              {orderControls}
-              <button
-                type="button"
-                aria-label={`Delete section ${entry.position + 1}`}
-                onClick={() => onDeleteSection(index)}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ui-muted hover:bg-ui-danger-subtle hover:text-ui-danger"
-              >
-                <FiTrash2 size={13} />
-              </button>
+              <div className={rowActions(selectedSection === index)}>
+                {orderControls}
+                <button
+                  type="button"
+                  aria-label={`Delete section ${entry.position + 1}`}
+                  onClick={() => onDeleteSection(index)}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ui-muted hover:bg-ui-danger-subtle hover:text-ui-danger"
+                >
+                  <FiTrash2 size={13} />
+                </button>
+              </div>
             </div>
           );
         })}

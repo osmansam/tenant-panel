@@ -1,0 +1,602 @@
+# AutoTable product transformation — implementation ledger
+
+User brief: comprehensive professional redesign of Tenant Panel and React Template, supplied 2026-12-15. Execute directly in existing checkouts; preserve all pre-existing uncommitted edits. No backend/API/schema format changes, no automatic commits or deployments.
+
+Design decision: evolve the existing React/Tailwind/token architecture. Prefer dedicated collection workspaces to nested management modals; retain modal adapters for existing callers. Keep runtime customization scoped and explicit page/table styles authoritative. Separate navigation chrome from rendered customer content. Use truthful loaded resource summaries, never invented activity.
+
+Alternative considered: wholesale UI/framework replacement would jeopardize serialized components and customer overrides; page-by-page isolated restyling would leave the workflow problem intact.
+
+## Tasks and persistent checklist
+- [x] Read both route trees, shared shell, theme layers, table/form primitives and editor entry points; generate full source inventory below.
+- [x] Baseline suites: Tenant Panel 203 files / 1,237 tests; runtime 282 files / 1,607 tests; no type errors.
+- [x] Capture representative baseline screens using disposable test data.
+- [x] Shared foundation: reusable in-page workspace frame and grouped resource navigation; tokenized shell surfaces and responsive constraints.
+- [x] Collections: dedicated compatible `/collections/:collectionId` workspace, URL sections, searchable collection switching, retained field/API/workflow/pipeline/authorization/JSON editors and modal compatibility. Test unknown IDs, permission gate, switching, history and reload.
+- [x] Overview: replace repeated status cards with operational resource directory and real resource links; permission-aware summaries, loading/error recovery.
+- [x] Runtime shell: replace hover-driven navigation with deliberate expansion; searchable permitted routes and tabs, correct tenant-prefixed home links, accessible keyboard navigation and responsive menu.
+- [x] Runtime auth: structured branded sign-in/register workspace, required field feedback, inline submission errors and config retry while retaining Google OAuth/session behavior.
+- [x] Pages/admin: align Pages header; bound the builder viewport, add visible preview exit, retain serialization; audit all remaining admin routes. Completed the six administrative workspaces listed below.
+- [x] Verify both suites, typecheck, production builds, bundle budgets and browser screenshots at 390/768/1280/1440/1920. Tenant lint has four unrelated generated-hook findings; runtime lint passes. Final management browser suite 14/14; runtime browser suites 10/10 + 2/2 + 2/2.
+- [x] Report exact redesigned vs reviewed-only screens and verification limits.
+
+## Compatibility constraints
+Management requests and editors remain unchanged. Existing collection route remains a list; new child routes are additive. Existing modal consumers continue to work. Record preview is explicitly sample data (existing capability); do not present it as live record management. Theme/config JSON and dynamic rendering remain unchanged. Existing explicit customer classes/styles stay authoritative.
+
+## Review focus
+Tenant/project switches must retire resource state; forbidden project identities must never issue collection queries; stale selections must not render another resource; URL tab state must survive reload/back; runtime navigation must preserve tenant prefixes and permission-filtered routes; form errors must not lose field values.
+
+## Audit disposition (route-level)
+Tenant routes reviewed: dashboard, projects, collections, pages, visual components (library and placed), localization, domains, integrations, external APIs, members (project and tenant authority), branding/settings, sign-in, register, invitation acceptance, OAuth callback, not-found, project-management/home redirects. Nested collections: schema/fields, endpoints, workflows, pipelines, dynamic APIs, field permissions, route policies, JSON, sample preview, creation/import. Page designer: sections/cells, component composition, tables, forms, bindings, events, visibility, shared state, themes. Visual builder already has canvas/tree/inspector with stored documents; retain its engine.
+
+Runtime routes reviewed: dynamic pages/tabs/navigators/sections, audit logs, login/register, OAuth callback, not-found/root landing; DEV-only test/dashboard/gallery are not production capabilities. Runtime nested experiences: paginated/unpaginated/tab forms, record panels, tables/search/filter/sort/selection/actions/pagination/export, charts, native visual renderer, dynamic bindings/WebSocket/cache ownership.
+
+Administrative workspaces now use searchable directories, contextual inspection, identity/assets sections and explicit recovery states. No unsupported monitoring, publishing or profile routes were added.
+
+## Remaining implementation scope
+- [x] Page-specific redesign of integrations/external credentials, domain management, localization, collaboration/member administration and branding settings. Preserve existing contracts, scope boundaries, confirmation flows and draft ownership.
+- [ ] Exhaustive manual testing of each permission/dynamic-field combination and representative published customer datasets.
+- [ ] Profile and optimize the existing heavy visual/chart bundles; current release budgets are passing, with limited Tenant Panel total-bundle headroom.
+
+## Review and implementation rulings
+- Kept existing checkouts and uncommitted changes rather than creating/committing separate branch state. The requested work spans sibling frontends with active local edits; all changes remain locally reviewable.
+- Kept schema preview as explicitly labeled samples. Introducing a privileged live-record API would change authorization/API scope; existing runtime record operations remain intact.
+- Independent review: optional registration fields, first-click group toggling and search-result scrolling were reproduced and fixed.
+- Visual browser regression: removed theme-scope layout footprint from runtime chrome; added a toolbar-position assertion.
+- Updated pre-existing theme-gallery palette expectations and the smoke test's section-name punctuation locator without removing behavioral assertions.
+- Fixed command-palette accessible label/visible-text mismatch found by full-page axe scans.
+- Administrative continuation: redesigned six workspaces; 82 focused admin cases within 1,273 final tenant cases overall. Final browser suite 14/14 includes all six workspaces at 1440/390 with axe and overflow checks.
+- Retired branding/localization drafts on scope changes, ignored late language-save ownership, locked pending language settings, preserved failed translation drafts and refreshed locale metadata without restarting the editor.
+- Visual review caught mobile member action compression; details and actions now stack, with a wrapping regression assertion.
+- Regression follow-up (December 22, 2026): restored `CollectionsPage` `PageHeader` while keeping the new collection workspace navigation; full Tenant Panel suite passes 205 files / 1,277 tests. Studio runtime shell and authentication were completed on top of preserved theming/table changes. Nothing committed or deployed.
+
+## Source inventory
+Generated from every frontend source path (not a claim that every state was browser tested). This inventory includes dormant components so future sessions can resume systematically.
+
+### tenantPanel: 827 source files
+
+- `src/App.tsx`
+- `src/common/CheckSwitch.tsx`
+- `src/common/CommandPalette.tsx`
+- `src/common/ConfirmationDialog.tsx`
+- `src/common/Loading.tsx`
+- `src/common/NavigationRecovery.tsx`
+- `src/common/RouteErrorBoundary.tsx`
+- `src/common/RouteLoading.tsx`
+- `src/common/Sidebar.tsx`
+- `src/common/SidebarTooltip.tsx`
+- `src/common/UnsavedChangesGuard.tsx`
+- `src/common/WorkspaceLayout.tsx`
+- `src/common/WorkspaceTopBar.tsx`
+- `src/components/FieldPermissions.tsx`
+- `src/components/LinkCell.tsx`
+- `src/components/Logo.tsx`
+- `src/components/PageDesigner/ActionConstantValuesEditor.tsx`
+- `src/components/PageDesigner/ActionFormLayoutEditor.tsx`
+- `src/components/PageDesigner/ActionSettingsTabs.tsx` — Action · Form · Conditions · Fields · Layout · Default values
+- `src/components/PageDesigner/CellEditor.tsx`
+- `src/components/PageDesigner/CellExcelUploadModal.tsx` — {mode === "cell"
+              ? t("Upload Excel to Cell")
+- `src/components/PageDesigner/ComponentModal.tsx` — {fixedComponentType === "table"
+                  ? ed
+- `src/components/PageDesigner/ComponentOutputsEditor.tsx`
+- `src/components/PageDesigner/DistributionBlocksEditor.tsx`
+- `src/components/PageDesigner/EditorSectionTabs.tsx`
+- `src/components/PageDesigner/ExcelUploadModal.tsx`
+- `src/components/PageDesigner/FieldEditorTabs.tsx` — {field.label?.trim() || field.formKey.trim() || `Field $
+- `src/components/PageDesigner/FormComponentEditor.tsx`
+- `src/components/PageDesigner/FormFieldEditor.tsx`
+- `src/components/PageDesigner/InfoBlocksEditor.tsx`
+- `src/components/PageDesigner/PageDesigner.tsx` — {state.visual.title || "Visual section"} · {state.structure.length === 0
+                  ? "Sta
+- `src/components/PageDesigner/PageFilterModal.tsx` — {filter ? "Edit Page Filter" : "Add Page Filter"}
+- `src/components/PageDesigner/PageNavigatorEditor.tsx` — Breadcrumb navigation
+- `src/components/PageDesigner/PageNavigatorPreview.tsx`
+- `src/components/PageDesigner/PageRequestConnectionEditor.tsx`
+- `src/components/PageDesigner/PageRequestSourceEditor.tsx`
+- `src/components/PageDesigner/PageRequestValuesEditor.tsx`
+- `src/components/PageDesigner/PageRequestsEditor.tsx` — Page Requests · Component connections
+- `src/components/PageDesigner/ParameterBindingsEditor.tsx`
+- `src/components/PageDesigner/RelationMatrixRowFilterEditor.tsx`
+- `src/components/PageDesigner/SectionEditor.tsx` — Layout settings · Grid Layout
+- `src/components/PageDesigner/SectionList.tsx` — Structure
+- `src/components/PageDesigner/SectionOrderControls.tsx`
+- `src/components/PageDesigner/TabPanelEditor.tsx`
+- `src/components/PageDesigner/TableActionFields.tsx`
+- `src/components/PageDesigner/TableActionsTab.tsx`
+- `src/components/PageDesigner/TableAddButtonFields.tsx`
+- `src/components/PageDesigner/TableBulkActionsTab.tsx`
+- `src/components/PageDesigner/TableColumnsTab.tsx`
+- `src/components/PageDesigner/TableFilterInputsTab.tsx`
+- `src/components/PageDesigner/TableNestedRowsTab.tsx`
+- `src/components/PageDesigner/TableRelationsTab.tsx`
+- `src/components/PageDesigner/TableRequestTab.tsx`
+- `src/components/PageDesigner/TableRowsTab.tsx`
+- `src/components/PageDesigner/TableTogglesTab.tsx`
+- `src/components/PageDesigner/ThemeEditor.tsx`
+- `src/components/PagePermissions.tsx`
+- `src/components/RoutePermissions.tsx`
+- `src/components/auth/AuthShell.tsx` — {title}
+- `src/components/auth/GoogleCallbackHandler.tsx`
+- `src/components/auth/TenantLoginForm.tsx`
+- `src/components/auth/TenantRegisterForm.tsx`
+- `src/components/branding/BrandingAssetField.tsx`
+- `src/components/branding/BrandingEditor.tsx` — Brand Assets
+- `src/components/branding/BrandingPreview.tsx` — Live preview
+- `src/components/form-fields/checkbox-field.tsx`
+- `src/components/form-fields/color-field.tsx`
+- `src/components/form-fields/date-field.tsx`
+- `src/components/form-fields/field-shell.tsx`
+- `src/components/form-fields/file-field.tsx`
+- `src/components/form-fields/month-year-field.tsx`
+- `src/components/form-fields/number-field.tsx`
+- `src/components/form-fields/select-field.tsx`
+- `src/components/form-fields/text-field.tsx`
+- `src/components/form-fields/textarea-field.tsx`
+- `src/components/form-fields/time-field.tsx`
+- `src/components/forms/DynamicForm.tsx` — {areaConfig.title} · {form.title || title || t("Form")}
+- `src/components/forms/DynamicFormField.tsx`
+- `src/components/forms/DynamicFormObjectList.tsx` — {config.title || config.key}
+- `src/components/forms/DynamicFormSummary.tsx`
+- `src/components/integrations/ProjectExternalAPIs.tsx` — External APIs
+- `src/components/integrations/SharedCredentialForm.tsx`
+- `src/components/localization/ProjectLocalizationSection.tsx` —  ·  · Translation editor · Language settings
+- `src/components/panelComponents/FormElements/DateInput.tsx`
+- `src/components/panelComponents/FormElements/GenericButton.tsx`
+- `src/components/panelComponents/FormElements/HourInput.tsx`
+- `src/components/panelComponents/FormElements/MonthYearInput.tsx`
+- `src/components/panelComponents/FormElements/SelectInput.tsx`
+- `src/components/panelComponents/FormElements/SelectOptionContent.tsx`
+- `src/components/panelComponents/FormElements/TabInputScreen.tsx`
+- `src/components/panelComponents/FormElements/TextInput.tsx`
+- `src/components/panelComponents/Modals/AddDynamicApiModal.tsx`
+- `src/components/panelComponents/Modals/AddFieldModal.tsx` — {t("Basic information")} · {t("Child Fields")} · {t("Advanced properties")} · {t("Relationship and population")} · {t("Validation")}
+- `src/components/panelComponents/Modals/AddPipelineModal.tsx`
+- `src/components/panelComponents/Modals/AddWorkflowModal.tsx`
+- `src/components/panelComponents/Modals/ContainerApiReference.tsx`
+- `src/components/panelComponents/Modals/ContainerDataModal.tsx`
+- `src/components/panelComponents/Modals/ContainerDetailsModal.tsx`
+- `src/components/panelComponents/Modals/ContainerDynamicApisTab.tsx`
+- `src/components/panelComponents/Modals/ContainerPipelinesTab.tsx`
+- `src/components/panelComponents/Modals/ContainerWorkflowsTab.tsx`
+- `src/components/panelComponents/Modals/CreateContainerModal.tsx`
+- `src/components/panelComponents/Modals/CreatePageModal.tsx` — {t("Browse icons")}
+- `src/components/panelComponents/Modals/CreateWithJsonModal.tsx`
+- `src/components/panelComponents/Modals/ExportModal.tsx`
+- `src/components/panelComponents/Modals/PageDetailsModal.tsx`
+- `src/components/panelComponents/PageNavigator/PageNavigator.tsx`
+- `src/components/panelComponents/Tables/DataTable.tsx`
+- `src/components/panelComponents/Typography/Caption.tsx`
+- `src/components/panelComponents/Typography/H1.tsx`
+- `src/components/panelComponents/Typography/H2.tsx` — {children}
+- `src/components/panelComponents/Typography/H3.tsx` — {children}
+- `src/components/panelComponents/Typography/H4.tsx`
+- `src/components/panelComponents/Typography/H5.tsx`
+- `src/components/panelComponents/Typography/H6.tsx`
+- `src/components/panelComponents/Typography/Overline.tsx`
+- `src/components/panelComponents/Typography/P1.tsx`
+- `src/components/panelComponents/Typography/P2.tsx`
+- `src/components/panelComponents/Typography/Subtitle1.tsx`
+- `src/components/panelComponents/Typography/Subtitle2.tsx`
+- `src/components/panelComponents/Typography/index.tsx`
+- `src/components/panelComponents/common/AuditLogsAuthorizationSection.tsx`
+- `src/components/panelComponents/common/ContainersSection.tsx` — {container.schemaName}
+- `src/components/panelComponents/common/PagesSection.tsx` —  · Navigation · Page settings · Appearance
+- `src/components/panelComponents/common/SwitchButton.tsx`
+- `src/components/route-access/RouteAccessPolicyEditor.tsx` — Routes to update · Trusted assignments · Allow when any rule matches
+- `src/components/ui/action-bar.tsx`
+- `src/components/ui/badge.tsx`
+- `src/components/ui/button.tsx`
+- `src/components/ui/checkbox.tsx`
+- `src/components/ui/dropdown-menu.tsx`
+- `src/components/ui/empty-state.tsx`
+- `src/components/ui/field.tsx`
+- `src/components/ui/input.tsx`
+- `src/components/ui/label.tsx`
+- `src/components/ui/page-shell.tsx` — {title}
+- `src/components/ui/resource-loading.tsx`
+- `src/components/ui/section.tsx`
+- `src/components/ui/select.tsx`
+- `src/components/ui/skeleton.tsx`
+- `src/components/ui/switch.tsx`
+- `src/components/ui/tabs.tsx`
+- `src/components/ui/textarea.tsx`
+- `src/components/ui/toolbar.tsx`
+- `src/components/ui/workspace-dialog.tsx` — {title}
+- `src/context/General.context.tsx`
+- `src/context/User.context.tsx`
+- `src/features/collaboration/ChangeCollaboratorRoleDialog.tsx`
+- `src/features/collaboration/InvitationAccountForm.tsx`
+- `src/features/collaboration/InviteCollaboratorDialog.tsx`
+- `src/features/collaboration/ProjectInvitationsList.tsx`
+- `src/features/projects/ProjectsWorkspace.tsx`
+- `src/hooks/useIsLargeScreen.tsx`
+- `src/main.tsx`
+- `src/navigation/PrivateRoutes.tsx`
+- `src/navigation/constants.tsx`
+- `src/navigation/routes.tsx`
+- `src/pages/AcceptProjectInvitationPage.tsx`
+- `src/pages/CollectionsPage.tsx`
+- `src/pages/Dashboard.tsx`
+- `src/pages/ExternalAPIsPage.tsx`
+- `src/pages/IntegrationsPage.tsx` — Permissions · {credential.name} · {credential.name}
+- `src/pages/LocalizationPage.tsx`
+- `src/pages/LoginPage.tsx`
+- `src/pages/NotFoundPage.tsx`
+- `src/pages/PageDesignerPage.tsx` — Page Designer · Page structure JSON
+- `src/pages/PagesPage.tsx` — {currentProject.name} · Pages · Audit Logs
+- `src/pages/ProjectDomainsPage.tsx`
+- `src/pages/ProjectManagementPage.tsx`
+- `src/pages/ProjectMembersPage.tsx`
+- `src/pages/ProjectsPage.tsx`
+- `src/pages/RegisterPage.tsx`
+- `src/pages/TenantBrandingPage.tsx`
+- `src/pages/VisualBuilderPage.tsx` — Select a project to design its pages · The selected project changed · Page editing permission required
+- `src/utils/menuIcons.tsx`
+- `src/visual-engine/components/renderers/native/CodeBlockRenderer.tsx`
+- `src/visual-engine/components/renderers/native/FormRenderer.tsx`
+- `src/visual-engine/components/renderers/native/ImageComparisonRenderer.tsx`
+- `src/visual-engine/components/renderers/native/SectionRenderer.tsx`
+- `src/visual-engine/components/renderers/native/content.tsx`
+- `src/visual-engine/components/renderers/native/extendedContent.tsx`
+- `src/visual-engine/components/renderers/native/iconCatalog.tsx`
+- `src/visual-engine/components/renderers/native/layout.tsx`
+- `src/visual-engine/components/renderers/native/marketingContent.tsx`
+- `src/visual-engine/components/renderers/native/marketingForms.tsx`
+- `src/visual-engine/components/renderers/native/marketingLayout.tsx`
+- `src/visual-engine/components/renderers/native/syntaxHighlight.tsx`
+- `src/visual-engine/components/renderers/ozmishow/ExpandableCardRenderer.tsx`
+- `src/visual-engine/components/renderers/ozmishow/InfiniteSliderRenderer.tsx`
+- `src/visual-engine/components/renderers/ozmishow/compound.tsx`
+- `src/visual-engine/components/renderers/ozmishow/site.tsx`
+- `src/visual-engine/components/renderers/registry.tsx`
+- `src/visual-engine/editor/AlignmentGuidesOverlay.tsx`
+- `src/visual-engine/editor/BreakpointSwitcher.tsx`
+- `src/visual-engine/editor/Canvas.tsx`
+- `src/visual-engine/editor/CanvasSelectionOverlay.tsx`
+- `src/visual-engine/editor/CanvasStyleHandles.tsx`
+- `src/visual-engine/editor/CollectionDataInspector.tsx`
+- `src/visual-engine/editor/ColorPaintControl.tsx`
+- `src/visual-engine/editor/ComponentLibrary.tsx` — Results
+- `src/visual-engine/editor/ComponentSizeHandles.tsx`
+- `src/visual-engine/editor/ConditionalColorsInspector.tsx`
+- `src/visual-engine/editor/DeferredEditorTool.tsx`
+- `src/visual-engine/editor/DocumentToolsDrawer.tsx`
+- `src/visual-engine/editor/EditorSidebar.tsx`
+- `src/visual-engine/editor/EditorToolbar.tsx`
+- `src/visual-engine/editor/EffectInspector.tsx`
+- `src/visual-engine/editor/ExtendedContentEditors.tsx`
+- `src/visual-engine/editor/FormInspector.tsx`
+- `src/visual-engine/editor/GradientPaintControl.tsx`
+- `src/visual-engine/editor/GridCornerResizeHandle.tsx`
+- `src/visual-engine/editor/GridMoveControls.tsx`
+- `src/visual-engine/editor/GridResizeHandle.tsx`
+- `src/visual-engine/editor/IconPicker.tsx`
+- `src/visual-engine/editor/InspectorResizeHandle.tsx`
+- `src/visual-engine/editor/InspectorSection.tsx`
+- `src/visual-engine/editor/LayerTree.tsx`
+- `src/visual-engine/editor/LayerTreeNode.tsx`
+- `src/visual-engine/editor/ListItemsEditor.tsx`
+- `src/visual-engine/editor/MediaLayoutInspector.tsx`
+- `src/visual-engine/editor/Menu.tsx`
+- `src/visual-engine/editor/MetadataFieldEditor.tsx`
+- `src/visual-engine/editor/MotionTimeline.tsx`
+- `src/visual-engine/editor/NodeContextMenu.tsx`
+- `src/visual-engine/editor/OverlayInspector.tsx`
+- `src/visual-engine/editor/PaintInspector.tsx`
+- `src/visual-engine/editor/PropertiesInspector.tsx`
+- `src/visual-engine/editor/RepeaterLayoutInspector.tsx`
+- `src/visual-engine/editor/ScrollStoryInspector.tsx`
+- `src/visual-engine/editor/SelectOptionsEditor.tsx`
+- `src/visual-engine/editor/ShortcutsPanel.tsx`
+- `src/visual-engine/editor/SidebarInspector.tsx` — Sidebar items
+- `src/visual-engine/editor/SlideLinkInspector.tsx`
+- `src/visual-engine/editor/StyleKitEditor.tsx` — Style Kit editor · A starting point for every idea · Color stories · Give your words a voice · The finishing touches · Your own collection
+- `src/visual-engine/editor/StylePainterPanel.tsx`
+- `src/visual-engine/editor/StylePainterTargets.tsx`
+- `src/visual-engine/editor/TemplatePanel.tsx` — Templates
+- `src/visual-engine/editor/ThemeEditor.tsx` — Site theme · Theme gradients · Contrast checks
+- `src/visual-engine/editor/VersionsDialog.tsx` — Versions
+- `src/visual-engine/editor/VisualBuilder.tsx`
+- `src/visual-engine/editor/icons.tsx`
+- `src/visual-engine/effects/core/EffectBoundary.tsx`
+- `src/visual-engine/effects/core/EffectLayers.tsx`
+- `src/visual-engine/effects/providers/ozmishow/AnimatedGradientEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/AuroraMeshEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/FloatingBubblesEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/GridOrbitGlowEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/GridSpotlightEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/HudScanEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/LightHazeEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/MagneticLiteEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/NeuralMeshEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/OrbitRingsEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/ScrollLanesEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/TextShimmerEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/TravelingDotsEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/VectorHorizonEffect.tsx`
+- `src/visual-engine/effects/providers/reactbits/AcidSquares.tsx`
+- `src/visual-engine/effects/providers/reactbits/Balatro.tsx`
+- `src/visual-engine/effects/providers/reactbits/ColorBends.tsx`
+- `src/visual-engine/effects/providers/reactbits/ContentEffects.tsx`
+- `src/visual-engine/effects/providers/reactbits/DarkVeil.tsx`
+- `src/visual-engine/effects/providers/reactbits/Dither.tsx`
+- `src/visual-engine/effects/providers/reactbits/DotGrid.tsx`
+- `src/visual-engine/effects/providers/reactbits/EffectRuntime.tsx`
+- `src/visual-engine/effects/providers/reactbits/FaultyTerminal.tsx`
+- `src/visual-engine/effects/providers/reactbits/Galaxy.tsx`
+- `src/visual-engine/effects/providers/reactbits/GradientBlinds.tsx`
+- `src/visual-engine/effects/providers/reactbits/Grainient.tsx`
+- `src/visual-engine/effects/providers/reactbits/Iridescence.tsx`
+- `src/visual-engine/effects/providers/reactbits/LazyEffect.tsx`
+- `src/visual-engine/effects/providers/reactbits/Lightning.tsx`
+- `src/visual-engine/effects/providers/reactbits/LiquidChrome.tsx`
+- `src/visual-engine/effects/providers/reactbits/Orb.tsx`
+- `src/visual-engine/effects/providers/reactbits/Particles.tsx`
+- `src/visual-engine/effects/providers/reactbits/Plasma.tsx`
+- `src/visual-engine/effects/providers/reactbits/Prism.tsx`
+- `src/visual-engine/effects/providers/reactbits/RippleGrid.tsx`
+- `src/visual-engine/effects/providers/reactbits/ShaderBackground.tsx`
+- `src/visual-engine/effects/providers/reactbits/Silk.tsx`
+- `src/visual-engine/effects/providers/reactbits/SoftAurora.tsx`
+- `src/visual-engine/effects/providers/reactbits/Topography.tsx`
+- `src/visual-engine/effects/providers/reactbits/content.tsx`
+- `src/visual-engine/effects/providers/reactbits/index.tsx`
+- `src/visual-engine/host/DataContext.tsx`
+- `src/visual-engine/host/ThemeProvider.tsx`
+- `src/visual-engine/renderer/AnimatedNode.tsx`
+- `src/visual-engine/renderer/BackgroundLayers.tsx`
+- `src/visual-engine/renderer/DisclosureRuntime.tsx`
+- `src/visual-engine/renderer/ExpandableCardRuntime.tsx`
+- `src/visual-engine/renderer/InfiniteSliderRuntime.tsx`
+- `src/visual-engine/renderer/InlineEntryText.tsx`
+- `src/visual-engine/renderer/InlineTextEditor.tsx`
+- `src/visual-engine/renderer/ScrollStoryMedia.tsx`
+- `src/visual-engine/renderer/ScrollStoryRuntime.tsx`
+- `src/visual-engine/renderer/SidebarRuntime.tsx`
+- `src/visual-engine/renderer/SlotMediaGrid.tsx`
+- `src/visual-engine/renderer/TabsRuntime.tsx`
+- `src/visual-engine/renderer/VisualRenderer.tsx`
+- `src/visual-engine/renderer/images/VisualImage.tsx`
+- `src/visual-engine/theme/ThemeScope.tsx`
+- `src/visualBuilder/CellSizingEditor.tsx`
+- `src/visualBuilder/LibraryVisualBuilderPage.tsx` — Your visual designs
+- `src/visualBuilder/PlacedVisualBuilderPage.tsx`
+- `src/visualBuilder/RecordConnectionEditor.tsx`
+- `src/visualBuilder/VisualActionTools.tsx` — Pass values from the clicked record
+- `src/visualBuilder/VisualBuilderPage.tsx`
+- `src/visualBuilder/VisualComponentPicker.tsx`
+- `src/visualBuilder/VisualDataBuilder.tsx`
+- `src/visualBuilder/VisualDataTools.tsx`
+- `src/visualBuilder/VisualDesignGallery.tsx`
+- `src/visualBuilder/VisualDesignPreview.tsx`
+- `src/visualBuilder/VisualRequestConnectionEditor.tsx`
+- `src/visualBuilder/VisualSectionPickerDialog.tsx`
+- `src/visualBuilder/VisualSectionPreview.tsx`
+- `src/visualBuilder/pageLinks.tsx`
+
+### react-template: 580 source files
+
+- `src/App.tsx`
+- `src/common/BreadCrumb.tsx`
+- `src/common/CheckSwitch.tsx`
+- `src/common/ConfirmationDialog.tsx`
+- `src/common/Loading.tsx` — Loading...
+- `src/common/RuntimeErrorBoundary.tsx` — This content could not be displayed.
+- `src/common/Sidebar.tsx`
+- `src/common/SidebarTooltip.tsx`
+- `src/components/BrandedImage.tsx`
+- `src/components/DynamicPageRenderer.tsx`
+- `src/components/DynamicPageSections.tsx`
+- `src/components/LinkCell.tsx`
+- `src/components/Logo.tsx`
+- `src/components/RelationMatrix.tsx`
+- `src/components/calendar/DynamicCalendar.tsx` — {MONTHS[currentDate.getMonth()]} {currentDate.getFullYear( · {formMode === "edit" ? "Edit Event" : selectedEvent.ti · New Event
+- `src/components/charts/DynamicChart.tsx`
+- `src/components/forms/DynamicForm.tsx` — {areaConfig.title} · {form.title || title || t("Form")}
+- `src/components/forms/DynamicFormField.tsx`
+- `src/components/forms/DynamicFormObjectList.tsx` — {config.title || config.key}
+- `src/components/forms/DynamicFormSummary.tsx`
+- `src/components/header/Header.tsx`
+- `src/components/header/LanguageSelector.tsx`
+- `src/components/header/PageSelector.tsx`
+- `src/components/layoutEngine/GridSectionView.tsx`
+- `src/components/layoutEngine/LayoutEngine.tsx`
+- `src/components/layoutEngine/PrimitiveComponents.tsx`
+- `src/components/panelComponents/FormElements/AutocompleteInput.tsx`
+- `src/components/panelComponents/FormElements/ConfirmationDialog.tsx`
+- `src/components/panelComponents/FormElements/DateInput.tsx`
+- `src/components/panelComponents/FormElements/DateInputControl.tsx`
+- `src/components/panelComponents/FormElements/DistributionBlocks.tsx` — {resolveTemplate(title, context)}
+- `src/components/panelComponents/FormElements/GenericAddComponent.tsx`
+- `src/components/panelComponents/FormElements/GenericAddEditPanel.tsx`
+- `src/components/panelComponents/FormElements/GenericButton.tsx`
+- `src/components/panelComponents/FormElements/GenericPaginatedPage.tsx`
+- `src/components/panelComponents/FormElements/GenericTabPage.tsx`
+- `src/components/panelComponents/FormElements/GenericUnpaginatedPage.tsx`
+- `src/components/panelComponents/FormElements/HourInput.tsx`
+- `src/components/panelComponents/FormElements/InfoBlocks.tsx`
+- `src/components/panelComponents/FormElements/InfoBox.tsx`
+- `src/components/panelComponents/FormElements/MonthYearInput.tsx`
+- `src/components/panelComponents/FormElements/SelectInput.tsx`
+- `src/components/panelComponents/FormElements/SelectOptionContent.tsx`
+- `src/components/panelComponents/FormElements/TabInput.tsx`
+- `src/components/panelComponents/FormElements/TabInputScreen.tsx`
+- `src/components/panelComponents/FormElements/TextInput.tsx`
+- `src/components/panelComponents/FormElements/addEditPanel/FormFieldRenderer.tsx`
+- `src/components/panelComponents/FormElements/addEditPanel/ImageInputsSection.tsx`
+- `src/components/panelComponents/FormElements/addEditPanel/PanelConfirmationDialogs.tsx`
+- `src/components/panelComponents/FormElements/addEditPanel/PanelFooterButtons.tsx`
+- `src/components/panelComponents/FormElements/addEditPanel/TextareaField.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/ActionModals.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/TableCellComponents.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/rowActionBuilders.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/rowKeyBuilder.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/useBulkActions.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/useFilterControls.tsx`
+- `src/components/panelComponents/FormElements/paginatedPage/useRowActions.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/TableActionModals.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/TableCellNodes.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/buildBaseRowKeys.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/buildFilterControls.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/buildRowActions.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/useUnpaginatedBulkActions.tsx`
+- `src/components/panelComponents/FormElements/unpaginatedPage/useUnpaginatedRowActions.tsx`
+- `src/components/panelComponents/Modals/ExportModal.tsx` — {t("Export {{name}}", { name: schemaName })}
+- `src/components/panelComponents/Modals/ImageModal.tsx`
+- `src/components/panelComponents/PageNavigator/PageNavigator.tsx`
+- `src/components/panelComponents/TabPanel/OrientationToggle.tsx`
+- `src/components/panelComponents/TabPanel/TabPanel.tsx`
+- `src/components/panelComponents/TabPanel/UnifiedTabPanel.tsx`
+- `src/components/panelComponents/TabPanel/VerticalTabPanel.tsx`
+- `src/components/panelComponents/Tables/ButtonTooltip.tsx`
+- `src/components/panelComponents/Tables/ColumnActiveModal.tsx`
+- `src/components/panelComponents/Tables/EnterpriseCheckbox.tsx`
+- `src/components/panelComponents/Tables/ExpandCollapseIcon.tsx`
+- `src/components/panelComponents/Tables/FilterPanel.tsx`
+- `src/components/panelComponents/Tables/GenericTable.tsx`
+- `src/components/panelComponents/Tables/IconButton.tsx`
+- `src/components/panelComponents/Tables/SelectionToggleButton.tsx`
+- `src/components/panelComponents/Tables/Tooltip.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableActionButtons.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableBodyRows.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableCollapsibleRow.tsx` — {column.label ?? column.key}
+- `src/components/panelComponents/Tables/genericTable/TableFilterList.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableHeader.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableModals.tsx`
+- `src/components/panelComponents/Tables/genericTable/TablePaginationFooter.tsx`
+- `src/components/panelComponents/Tables/genericTable/TablePopover.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableSearchBar.tsx`
+- `src/components/panelComponents/Tables/genericTable/TableToolbar.tsx`
+- `src/components/panelComponents/Typography/Caption.tsx`
+- `src/components/panelComponents/Typography/H1.tsx` — ;
+}
+- `src/components/panelComponents/Typography/H2.tsx` — ;
+}
+- `src/components/panelComponents/Typography/H3.tsx` — ;
+}
+- `src/components/panelComponents/Typography/H4.tsx`
+- `src/components/panelComponents/Typography/H5.tsx`
+- `src/components/panelComponents/Typography/H6.tsx`
+- `src/components/panelComponents/Typography/Overline.tsx`
+- `src/components/panelComponents/Typography/P1.tsx`
+- `src/components/panelComponents/Typography/P2.tsx`
+- `src/components/panelComponents/Typography/Subtitle1.tsx`
+- `src/components/panelComponents/Typography/Subtitle2.tsx`
+- `src/components/panelComponents/Typography/index.tsx`
+- `src/components/panelComponents/common/ButtonFilter.tsx`
+- `src/components/panelComponents/common/EnterpriseToggleSwitch.tsx`
+- `src/components/panelComponents/common/ItemContainer.tsx`
+- `src/components/panelComponents/common/QuickDateRangeFilter.tsx`
+- `src/components/panelComponents/common/SwitchButton.tsx`
+- `src/context/Branding.context.tsx`
+- `src/context/General.context.tsx`
+- `src/context/TableState.context.tsx`
+- `src/context/User.context.tsx`
+- `src/hooks/useDynamicPages.tsx`
+- `src/hooks/useIsLargeScreen.tsx`
+- `src/hooks/useIsSmallScreen.tsx`
+- `src/index.tsx`
+- `src/navigation/PageNavigator.tsx`
+- `src/navigation/PrivateRoutes.tsx`
+- `src/navigation/RouteLoadingFallback.tsx`
+- `src/navigation/constants.tsx`
+- `src/navigation/routes.tsx` — Pages failed to load · 404 - Page Not Found
+- `src/pageRuntime/ComponentRequestBoundary.tsx`
+- `src/pageRuntime/InfoBlockOutputPublisher.tsx`
+- `src/pageRuntime/PageFilterRenderer.tsx`
+- `src/pageRuntime/PageRuntimeProvider.tsx`
+- `src/pageRuntime/TableOutputPublisher.tsx`
+- `src/pageRuntime/requests/ConsumerProvider.tsx`
+- `src/pageRuntime/requests/ReadStatus.tsx`
+- `src/pages/AuditLogs.tsx`
+- `src/pages/DashboardExample.tsx` — Dashboard
+- `src/pages/GoogleCallback.tsx`
+- `src/pages/Login.tsx` — Configuration Error
+- `src/pages/Test.tsx`
+- `src/pages/UIThemePreview.tsx`
+- `src/ui-theme/ThemeScope.tsx`
+- `src/ui-theme/ThemeSwitcher.tsx`
+- `src/utils/linkSupport.tsx`
+- `src/utils/menuIcons.tsx`
+- `src/utils/outsideSearch.tsx`
+- `src/utils/outsideSort.tsx`
+- `src/utils/tableFilters.tsx`
+- `src/utils/useGeneratedRelationTableColumns.tsx`
+- `src/visual-engine/components/renderers/native/CodeBlockRenderer.tsx`
+- `src/visual-engine/components/renderers/native/FormRenderer.tsx`
+- `src/visual-engine/components/renderers/native/ImageComparisonRenderer.tsx`
+- `src/visual-engine/components/renderers/native/SectionRenderer.tsx`
+- `src/visual-engine/components/renderers/native/content.tsx`
+- `src/visual-engine/components/renderers/native/extendedContent.tsx`
+- `src/visual-engine/components/renderers/native/iconCatalog.tsx`
+- `src/visual-engine/components/renderers/native/layout.tsx`
+- `src/visual-engine/components/renderers/native/marketingContent.tsx`
+- `src/visual-engine/components/renderers/native/marketingForms.tsx`
+- `src/visual-engine/components/renderers/native/marketingLayout.tsx`
+- `src/visual-engine/components/renderers/native/syntaxHighlight.tsx`
+- `src/visual-engine/components/renderers/ozmishow/ExpandableCardRenderer.tsx`
+- `src/visual-engine/components/renderers/ozmishow/InfiniteSliderRenderer.tsx`
+- `src/visual-engine/components/renderers/ozmishow/compound.tsx`
+- `src/visual-engine/components/renderers/ozmishow/site.tsx`
+- `src/visual-engine/components/renderers/registry.tsx`
+- `src/visual-engine/effects/core/EffectBoundary.tsx`
+- `src/visual-engine/effects/core/EffectLayers.tsx`
+- `src/visual-engine/effects/providers/ozmishow/AnimatedGradientEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/AuroraMeshEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/FloatingBubblesEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/GridOrbitGlowEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/GridSpotlightEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/HudScanEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/LightHazeEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/MagneticLiteEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/NeuralMeshEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/OrbitRingsEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/ScrollLanesEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/TextShimmerEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/TravelingDotsEffect.tsx`
+- `src/visual-engine/effects/providers/ozmishow/VectorHorizonEffect.tsx`
+- `src/visual-engine/effects/providers/reactbits/AcidSquares.tsx`
+- `src/visual-engine/effects/providers/reactbits/Balatro.tsx`
+- `src/visual-engine/effects/providers/reactbits/ColorBends.tsx`
+- `src/visual-engine/effects/providers/reactbits/ContentEffects.tsx`
+- `src/visual-engine/effects/providers/reactbits/DarkVeil.tsx`
+- `src/visual-engine/effects/providers/reactbits/Dither.tsx`
+- `src/visual-engine/effects/providers/reactbits/DotGrid.tsx`
+- `src/visual-engine/effects/providers/reactbits/EffectRuntime.tsx`
+- `src/visual-engine/effects/providers/reactbits/FaultyTerminal.tsx`
+- `src/visual-engine/effects/providers/reactbits/Galaxy.tsx`
+- `src/visual-engine/effects/providers/reactbits/GradientBlinds.tsx`
+- `src/visual-engine/effects/providers/reactbits/Grainient.tsx`
+- `src/visual-engine/effects/providers/reactbits/Iridescence.tsx`
+- `src/visual-engine/effects/providers/reactbits/LazyEffect.tsx`
+- `src/visual-engine/effects/providers/reactbits/Lightning.tsx`
+- `src/visual-engine/effects/providers/reactbits/LiquidChrome.tsx`
+- `src/visual-engine/effects/providers/reactbits/Orb.tsx`
+- `src/visual-engine/effects/providers/reactbits/Particles.tsx`
+- `src/visual-engine/effects/providers/reactbits/Plasma.tsx`
+- `src/visual-engine/effects/providers/reactbits/Prism.tsx`
+- `src/visual-engine/effects/providers/reactbits/RippleGrid.tsx`
+- `src/visual-engine/effects/providers/reactbits/ShaderBackground.tsx`
+- `src/visual-engine/effects/providers/reactbits/Silk.tsx`
+- `src/visual-engine/effects/providers/reactbits/SoftAurora.tsx`
+- `src/visual-engine/effects/providers/reactbits/Topography.tsx`
+- `src/visual-engine/effects/providers/reactbits/content.tsx`
+- `src/visual-engine/effects/providers/reactbits/index.tsx`
+- `src/visual-engine/host/ThemeProvider.tsx`
+- `src/visual-engine/renderer/AnimatedNode.tsx`
+- `src/visual-engine/renderer/BackgroundLayers.tsx`
+- `src/visual-engine/renderer/DisclosureRuntime.tsx`
+- `src/visual-engine/renderer/ExpandableCardRuntime.tsx`
+- `src/visual-engine/renderer/InfiniteSliderRuntime.tsx`
+- `src/visual-engine/renderer/InlineEntryText.tsx`
+- `src/visual-engine/renderer/InlineTextEditor.tsx`
+- `src/visual-engine/renderer/ScrollStoryMedia.tsx`
+- `src/visual-engine/renderer/ScrollStoryRuntime.tsx`
+- `src/visual-engine/renderer/SidebarRuntime.tsx`
+- `src/visual-engine/renderer/SlotMediaGrid.tsx`
+- `src/visual-engine/renderer/TabsRuntime.tsx`
+- `src/visual-engine/renderer/VisualRenderer.tsx`
+- `src/visual-engine/renderer/images/VisualImage.tsx`
+- `src/visual-engine/theme/ThemeScope.tsx`
+- `src/visualBuilder/VisualBlock.tsx`
+- `src/visualBuilder/VisualRecordActions.tsx`

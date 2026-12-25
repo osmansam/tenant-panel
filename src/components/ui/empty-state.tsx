@@ -30,15 +30,15 @@ export function EmptyState({
     >
       {icon && (
         <div
-          className="mb-4 flex size-12 items-center justify-center rounded-full border border-ui-border bg-ui-surface-subtle text-ui-muted shadow-ui-sm"
+          className="mb-4 flex size-10 items-center justify-center rounded-ui-lg border border-ui-border bg-ui-surface text-ui-muted shadow-ui-sm [&>svg]:size-[18px]"
           aria-hidden="true"
         >
           {icon}
         </div>
       )}
-      <h3 className="text-[15px] font-semibold tracking-tight text-ui-foreground">{title}</h3>
-      {description && <div className="mt-1.5 max-w-md text-sm leading-6 text-ui-muted">{description}</div>}
-      {action && <div className="mt-5">{action}</div>}
+      <h3 className="text-sm font-semibold tracking-tight text-ui-foreground">{title}</h3>
+      {description && <div className="mt-1 max-w-sm text-[13px] leading-5 text-ui-muted">{description}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUploadExcel } from "../../utils/api/container";
 import { GenericButton } from "../panelComponents/FormElements/GenericButton";
-import { Input } from "../ui";
+import { Input, ResponsiveActionBar, WorkspaceDialog } from "../ui";
 
 interface ExcelUploadModalProps {
   isOpen: boolean;
@@ -106,41 +106,42 @@ export function ExcelUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">{t("Upload Excel File")}</h2>
-          <button
+    <WorkspaceDialog
+      open
+      className="max-w-md"
+      title={t("Upload Excel File")}
+      onClose={() => {
+        if (!isUploading) handleClose();
+      }}
+      footer={
+        <ResponsiveActionBar>
+          <GenericButton
             onClick={handleClose}
-            className="text-ui-muted hover:text-ui-foreground"
+            variant="outline"
             disabled={isUploading}
           >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <div className="space-y-4">
+            {t("Cancel")}
+          </GenericButton>
+          <GenericButton
+            onClick={handleUpload}
+            variant="primary"
+            disabled={!selectedFile || !schemaName.trim() || isUploading}
+          >
+            {isUploading ? t("Uploading...") : t("Upload")}
+          </GenericButton>
+        </ResponsiveActionBar>
+      }
+    >
+        <div className="space-y-5">
           {/* File Drop Zone */}
           <div
             role="button"
             tabIndex={0}
             aria-label={t("Upload Excel file")}
-            className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus ${
+            className={`border border-dashed rounded-ui-lg px-6 py-8 text-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus ${
               isDragging
                 ? "border-ui-primary bg-ui-active-subtle"
-                : "border-ui-border hover:border-ui-border-strong"
+                : "border-ui-border-hover bg-ui-page hover:border-ui-border-strong"
             }`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -165,7 +166,7 @@ export function ExcelUploadModal({
             {selectedFile ? (
               <div className="space-y-2">
                 <svg
-                  className="w-12 h-12 mx-auto text-ui-success"
+                  className="size-7 mx-auto text-ui-success"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -173,7 +174,7 @@ export function ExcelUploadModal({
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                   />
                 </svg>
@@ -189,7 +190,7 @@ export function ExcelUploadModal({
                     e.stopPropagation();
                     setSelectedFile(null);
                   }}
-                  className="text-sm text-ui-danger hover:text-ui-danger"
+                  className="ui-focus-ring rounded-ui-sm px-1 text-xs font-medium text-ui-danger hover:underline"
                   disabled={isUploading}
                 >
                   {t("Remove")}
@@ -198,7 +199,7 @@ export function ExcelUploadModal({
             ) : (
               <div className="space-y-2">
                 <svg
-                  className="w-12 h-12 mx-auto text-ui-placeholder"
+                  className="size-7 mx-auto text-ui-muted"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -206,11 +207,11 @@ export function ExcelUploadModal({
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                   />
                 </svg>
-                <p className="text-sm text-ui-muted">
+                <p className="text-sm font-medium text-ui-foreground">
                   {t("Drag and drop your Excel file here")}
                 </p>
                 <p className="text-xs text-ui-muted">
@@ -225,7 +226,7 @@ export function ExcelUploadModal({
 
           {/* Schema Name Input */}
           <div>
-            <label className="block text-sm font-medium text-ui-foreground mb-1">
+            <label className="block text-[13px] font-medium text-ui-foreground mb-2">
               {t("Schema Name")} <span className="text-ui-danger">*</span>
             </label>
             <Input
@@ -236,34 +237,13 @@ export function ExcelUploadModal({
               className="w-full"
               disabled={isUploading}
             />
-            <p className="text-xs text-ui-muted mt-1">
+            <p className="text-xs leading-5 text-ui-muted mt-1.5">
               {t(
                 "This will be the name of the collection/schema created from your data"
               )}
             </p>
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
-            <GenericButton
-              onClick={handleClose}
-              variant="outline"
-              className="flex-1"
-              disabled={isUploading}
-            >
-              {t("Cancel")}
-            </GenericButton>
-            <GenericButton
-              onClick={handleUpload}
-              variant="primary"
-              className="flex-1"
-              disabled={!selectedFile || !schemaName.trim() || isUploading}
-            >
-              {isUploading ? t("Uploading...") : t("Upload")}
-            </GenericButton>
-          </div>
         </div>
-      </div>
-    </div>
+    </WorkspaceDialog>
   );
 }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WorkspaceDialog, Input, Label, Select } from '../../components/ui';
+import { WorkspaceDialog, Input, Label, ResponsiveActionBar, Select } from '../../components/ui';
 import { GenericButton } from '../../components/panelComponents/FormElements/GenericButton';
 import { collaborationRoles } from '../../types/collaboration';
 export function InviteCollaboratorDialog({
@@ -39,14 +39,41 @@ export function InviteCollaboratorDialog({
       key: intent.current.key
     });
   };
-  return <WorkspaceDialog open title={t('Invite collaborator')} onClose={() => {
-    if (!busy) onClose();
-  }}><form className="space-y-4" onSubmit={e => {
-      e.preventDefault();
-      save();
-    }}>
- <Label htmlFor="invite-email">{t('Email')}</Label><Input id="invite-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
- <Label htmlFor="invite-role">{t('Role')}</Label><Select id="invite-role" value={role} onChange={e => setRole(e.target.value)}>{collaborationRoles.map(r => <option key={r.value} value={r.value}>{t(r.label)}</option>)}</Select><p>{t(collaborationRoles.find(r => r.value === role)?.description || '')}</p>
- <p>{t('The invitation expires in seven days. Existing accounts must sign in and verify their email before joining.')}</p>{error && <p role="alert">{t(error)}</p>}<GenericButton type="submit" disabled={busy}>{t('Queue invitation')}</GenericButton>
- </form></WorkspaceDialog>;
+  return (
+    <WorkspaceDialog
+      open
+      className="max-w-md"
+      title={t('Invite collaborator')}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      footer={
+        <ResponsiveActionBar>
+          <GenericButton variant="outline" onClick={onClose} disabled={busy}>{t('Cancel')}</GenericButton>
+          <GenericButton type="submit" form="invite-collaborator-form" disabled={busy}>{t('Queue invitation')}</GenericButton>
+        </ResponsiveActionBar>
+      }
+    >
+      <form id="invite-collaborator-form" className="space-y-5" onSubmit={e => {
+        e.preventDefault();
+        save();
+      }}>
+        {error && <p role="alert" className="rounded-ui-md border border-ui-danger/20 bg-ui-danger-subtle px-3 py-2.5 text-[13px] leading-5 text-ui-danger">{t(error)}</p>}
+        <div className="space-y-2">
+          <Label htmlFor="invite-email">{t('Email')}</Label>
+          <Input id="invite-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="invite-role">{t('Role')}</Label>
+          <Select id="invite-role" value={role} onChange={e => setRole(e.target.value)}>
+            {collaborationRoles.map(r => <option key={r.value} value={r.value}>{t(r.label)}</option>)}
+          </Select>
+          <p className="text-xs leading-5 text-ui-muted">{t(collaborationRoles.find(r => r.value === role)?.description || '')}</p>
+        </div>
+        <p className="border-t border-ui-border pt-4 text-xs leading-5 text-ui-muted">
+          {t('The invitation expires in seven days. Existing accounts must sign in and verify their email before joining.')}
+        </p>
+      </form>
+    </WorkspaceDialog>
+  );
 }

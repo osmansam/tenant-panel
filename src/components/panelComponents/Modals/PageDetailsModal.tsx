@@ -46,55 +46,57 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
     <WorkspaceDialog open={isOpen} onClose={onClose}
       title={<span className="flex min-w-0 items-center gap-2">{PageIcon && <PageIcon aria-hidden="true" className="shrink-0 text-ui-muted" />}<span className="break-words">{page.name}</span></span>}
       description={page.slug ? <span className="break-all font-mono text-xs">/{page.slug}</span> : t("Page details")}
-      className="max-w-6xl" bodyClassName="p-0 sm:p-0"
+      className="max-w-3xl" bodyClassName="p-0 sm:p-0"
       footer={<div className="flex justify-end gap-2.5"><GenericButton variant="outline" onClick={onClose}>{t("Close")}</GenericButton>{onEdit && <GenericButton iconLeft={<FiEdit />} onClick={() => { onClose(); onEdit(page); }}>{t("Edit Page")}</GenericButton>}</div>}
     >
       <Tabs value={viewMode} onValueChange={setViewMode}>
-        <TabsList aria-label={t("Page details views")} className="sticky top-0 z-10 bg-ui-surface px-4 pt-2 sm:px-6">
+        <div className="sticky top-0 z-10 bg-ui-surface px-5 pt-1 sm:px-6">
+        <TabsList aria-label={t("Page details views")} className="ui-tabs-line">
           <TabsTrigger value="structured"><FiList aria-hidden="true" className="mr-1.5 inline" />{t("Structured")}</TabsTrigger>
           <TabsTrigger value="permissions"><FiShield aria-hidden="true" className="mr-1.5 inline" />{t("Permissions")}</TabsTrigger>
           <TabsTrigger value="json"><FiCode aria-hidden="true" className="mr-1.5 inline" />{t("JSON")}</TabsTrigger>
         </TabsList>
+        </div>
         <TabsContent value="structured" className="py-0">
-            <div className="space-y-6 p-6">
+            <div className="space-y-4 p-5 sm:p-6">
               {/* Basic Information */}
-              <div className="bg-ui-surface-subtle rounded-lg p-4">
-                <h4 className="text-sm font-medium text-ui-foreground mb-3">
+              <div className="rounded-ui-lg border border-ui-border p-4">
+                <h4 className="text-sm font-semibold text-ui-foreground mb-3">
                   {t("Page Information")}
                 </h4>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 text-[13px]">
                   <div>
-                    <span className="text-ui-muted">{t("Page Name")}:</span>
-                    <span className="ml-2 font-medium">{page.name}</span>
+                    <span className="mb-0.5 block text-xs text-ui-muted">{t("Page Name")}:</span>
+                    <span className="font-medium">{page.name}</span>
                   </div>
                   <div>
-                    <span className="text-ui-muted">{t("ID")}:</span>
-                    <span className="ml-2 break-all font-mono text-xs">
+                    <span className="mb-0.5 block text-xs text-ui-muted">{t("ID")}:</span>
+                    <span className="break-all font-mono text-xs">
                       {page.id || page._id}
                     </span>
                   </div>
                   <div>
-                    <span className="text-ui-muted">{t("Slug")}:</span>
-                    <span className="ml-2 break-all font-mono text-xs">
+                    <span className="mb-0.5 block text-xs text-ui-muted">{t("Slug")}:</span>
+                    <span className="break-all font-mono text-xs">
                       {page.slug || "-"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-ui-muted">{t("Icon")}:</span>
-                    <span className="ml-2 break-all font-mono text-xs">
+                    <span className="mb-0.5 block text-xs text-ui-muted">{t("Icon")}:</span>
+                    <span className="break-all font-mono text-xs">
                       {page.icon || "-"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-ui-muted">{t("Order")}:</span>
-                    <span className="ml-2 font-medium">
+                    <span className="mb-0.5 block text-xs text-ui-muted">{t("Order")}:</span>
+                    <span className="font-medium">
                       {page.order ?? "-"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-ui-muted">{t("Type")}:</span>
+                    <span className="mb-0.5 block text-xs text-ui-muted">{t("Type")}:</span>
                     <span
-                      className={`ml-2 inline-flex px-2 py-0.5 text-xs font-medium rounded ${getPageTypeColor(
+                      className={`inline-flex px-2 py-0.5 text-xs font-medium rounded ${getPageTypeColor(
                         page
                       )}`}
                     >
@@ -102,14 +104,14 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
                     </span>
                   </div>
                   <div>
-                    <span className="text-ui-muted">
+                    <span className="mb-0.5 block text-xs text-ui-muted">
                       {t("Show in Sidebar")}:
                     </span>
                     <span
-                      className={`ml-2 font-medium ${
+                      className={`font-medium ${
                         page.isOnSidebar !== false
                           ? "text-ui-success"
-                          : "text-ui-danger"
+                          : "text-ui-muted"
                       }`}
                     >
                       {page.isOnSidebar !== false ? t("Yes") : t("No")}
@@ -119,18 +121,18 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
               </div>
 
               {/* Security Settings */}
-              <div className="bg-ui-surface-subtle rounded-lg p-4">
-                <h4 className="text-sm font-medium text-ui-foreground mb-3">
+              <div className="rounded-ui-lg border border-ui-border p-4">
+                <h4 className="text-sm font-semibold text-ui-foreground mb-3">
                   {t("Security Settings")}
                 </h4>
-                <div className="space-y-3 text-sm">
+                <div className="space-y-2.5 text-[13px]">
                   <div className="flex items-center justify-between">
                     <span className="text-ui-muted">
                       {t("Is Authenticated")}:
                     </span>
                     <span
                       className={`font-medium ${
-                        page.isAuthenticated ? "text-ui-success" : "text-ui-danger"
+                        page.isAuthenticated ? "text-ui-success" : "text-ui-muted"
                       }`}
                     >
                       {page.isAuthenticated ? t("Yes") : t("No")}
@@ -140,7 +142,7 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
                     <span className="text-ui-muted">{t("Is Authorized")}:</span>
                     <span
                       className={`font-medium ${
-                        page.isAuthorized ? "text-ui-success" : "text-ui-danger"
+                        page.isAuthorized ? "text-ui-success" : "text-ui-muted"
                       }`}
                     >
                       {page.isAuthorized ? t("Yes") : t("No")}
@@ -150,7 +152,7 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
                     <span className="text-ui-muted">{t("Is Group Only")}:</span>
                     <span
                       className={`font-medium ${
-                        page.isGroupOnly ? "text-ui-success" : "text-ui-danger"
+                        page.isGroupOnly ? "text-ui-success" : "text-ui-muted"
                       }`}
                     >
                       {page.isGroupOnly ? t("Yes") : t("No")}
@@ -177,8 +179,8 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
               </div>
 
               {/* Sections Information */}
-              <div className="bg-ui-surface-subtle rounded-lg p-4">
-                <h4 className="text-sm font-medium text-ui-foreground mb-3">
+              <div className="rounded-ui-lg border border-ui-border p-4">
+                <h4 className="text-sm font-semibold text-ui-foreground mb-3">
                   {t("Page Structure")}
                 </h4>
                 <div className="text-sm">
@@ -195,7 +197,7 @@ export const PageDetailsModal: React.FC<PageDetailsModalProps> = ({ isOpen, onCl
                       {page.sections.map((section, idx) => (
                         <div
                           key={idx}
-                          className="bg-white rounded p-2 border border-ui-border"
+                          className="rounded-ui-md border border-ui-border bg-ui-page px-3 py-2"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-medium text-ui-foreground">

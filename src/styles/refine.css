@@ -1,0 +1,386 @@
+/*
+ * Refinement layer. Loaded after index.css (see main.tsx).
+ *
+ * 1. Retunes the design tokens declared in tokens.css.
+ * 2. Hooks into shared primitives through `data-ui` attributes.
+ * 3. Corrects layout on individual screens without editing their components.
+ *
+ * `:root:root` keeps these values ahead of tokens.css whatever the bundle order.
+ * Delete the import in main.tsx to return to the previous look.
+ */
+
+/* ── 1. Tokens ─────────────────────────────────────────────────────────── */
+
+:root:root {
+  /* The system font picks its own optical size; naming "SF Pro Display" first
+     would force the display cut onto 12–14px interface text. */
+  --ui-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter",
+    "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  /* True neutrals: near-white canvas, white surfaces, one hairline color. */
+  --ui-page: 0 0% 98%;
+  --ui-navigation: 0 0% 98%;
+  --ui-surface-subtle: 0 0% 96.5%;
+  --ui-surface-muted: 0 0% 96.5%;
+  --ui-neutral-subtle: 0 0% 93.5%;
+  --ui-subtle: 0 0% 96.5%;
+  --ui-disabled: 0 0% 95.5%;
+  --ui-foreground: 0 0% 9%;
+  --ui-muted-foreground: 0 0% 38%;
+  --ui-placeholder: 0 0% 43%;
+  --ui-ink: 0 0% 9%;
+  --ui-ink-hover: 0 0% 22%;
+  --ui-ink-active: 0 0% 0%;
+  --ui-overlay: 0 0% 0%;
+
+  --ui-border: 0 0% 91%;
+  --ui-border-hover: 0 0% 80%;
+  --ui-border-strong: 0 0% 66%;
+  --border: 0 0% 91%;
+  --input: 0 0% 91%;
+  --background: 0 0% 98%;
+  --foreground: 0 0% 9%;
+
+  --ui-radius-sm: 0.3125rem;
+  --ui-radius-md: 0.4375rem;
+  --ui-radius-lg: 0.625rem;
+  --ui-radius-xl: 0.75rem;
+  --ui-radius-2xl: 1rem;
+
+  --ui-control-sm: 2rem;
+  --ui-control-md: 2.25rem;
+  --ui-control-lg: 2.5rem;
+  --ui-focus-ring-width: 3px;
+
+  /* Borders define surfaces; only floating layers cast a real shadow. */
+  --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04);
+  --ui-shadow-card: 0 1px 2px rgb(0 0 0 / 0.03);
+  --ui-shadow-button: 0 1px 2px rgb(0 0 0 / 0.08);
+  --ui-shadow-popover: 0 0 0 1px rgb(0 0 0 / 0.04), 0 4px 8px -4px rgb(0 0 0 / 0.06),
+    0 16px 32px -8px rgb(0 0 0 / 0.12);
+  --ui-shadow-dialog: 0 0 0 1px rgb(0 0 0 / 0.04), 0 8px 16px -8px rgb(0 0 0 / 0.1),
+    0 32px 64px -16px rgb(0 0 0 / 0.24);
+}
+
+/* Fingers need larger targets than cursors. */
+@media (pointer: coarse) {
+  :root:root {
+    --ui-control-sm: 2.25rem;
+    --ui-control-md: 2.75rem;
+    --ui-control-lg: 2.875rem;
+  }
+}
+
+/* ── 2. Shared patterns ────────────────────────────────────────────────── */
+
+/* Line tabs sit on a hairline, so a page needs no separate header rule. */
+.ui-tabs-line.ui-tabs-line[role="tablist"] {
+  gap: 1.25rem;
+  overflow-y: hidden;
+  border-bottom: 1px solid hsl(var(--ui-border));
+}
+
+.ui-tabs-line.ui-tabs-line > [role="tab"] {
+  padding: 0.625rem 0;
+  font-size: 0.8125rem;
+}
+
+/* The collection workspace already draws the rule on its sticky tab bar. */
+.border-b > .ui-tabs-line.ui-tabs-line[role="tablist"] {
+  border-bottom: 0;
+}
+
+.border-b:has(> .ui-tabs-line) {
+  padding-block: 0;
+}
+
+/* A blue call to action competes with the ink buttons used everywhere else. */
+button.bg-ui-primary.shadow-ui-sm {
+  background-color: hsl(var(--ui-ink));
+}
+
+button.bg-ui-primary.shadow-ui-sm:hover {
+  background-color: hsl(var(--ui-ink-hover));
+}
+
+/* Selects declared `sm:flex-none` should size to their content, not to 100%. */
+@media (min-width: 640px) {
+  [data-control-size].sm\:flex-none {
+    width: auto;
+  }
+}
+
+/* Hand-written empty states: match the icon tile of the EmptyState primitive. */
+.py-12.text-center > svg.mx-auto {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.6875rem;
+  border: 1px solid hsl(var(--ui-border));
+  border-radius: var(--ui-radius-lg);
+  background: hsl(var(--ui-surface));
+  color: hsl(var(--ui-muted-foreground));
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.py-12.text-center > svg.mx-auto + p {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--ui-foreground));
+}
+
+/* Dialogs: lighter scrim, soft blur and a short entrance. The :has() keeps this
+   off full-screen editors, which receive data-modal-layer on the dialog itself. */
+[data-modal-layer].fixed.inset-0:has(> [role="dialog"]) {
+  background-color: rgb(0 0 0 / 0.32);
+  backdrop-filter: blur(3px);
+  animation: ui-scrim-in 160ms ease-out;
+}
+
+[data-modal-layer].fixed.inset-0 > [role="dialog"] {
+  animation: ui-dialog-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-modal-layer] > [role="dialog"] > header {
+  padding-block: 1rem;
+}
+
+[data-modal-layer] > [role="dialog"] > footer {
+  padding-block: 0.75rem;
+  background: hsl(var(--ui-page));
+}
+
+/* The command palette brings its own backdrop button. */
+[data-modal-layer].fixed.inset-0:has(> #workspace-command-palette) {
+  background-color: transparent;
+  backdrop-filter: none;
+}
+
+/* The caret already marks focus in the palette's only text field. */
+#workspace-command-palette input:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+@keyframes ui-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+/* ── 3. Workspace shell ────────────────────────────────────────────────── */
+
+/* Brand row lines up with the 56px top bar. */
+#main-navigation > div:first-child {
+  height: 3.5rem;
+}
+
+#main-navigation > div:first-child .bg-ui-ink {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--ui-radius-md);
+  box-shadow: none;
+}
+
+#main-navigation > div:first-child .bg-ui-ink svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+/* Sentence-case group labels are calmer than tracked capitals. */
+#main-navigation .uppercase {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: hsl(var(--ui-placeholder));
+}
+
+#main-navigation nav button {
+  height: 2rem;
+  gap: 0.625rem;
+  font-weight: 500;
+}
+
+#main-navigation nav button svg {
+  font-size: 1rem;
+}
+
+/* Selection is a quiet fill, not another bordered card. */
+#main-navigation nav button:hover,
+#main-navigation nav button[aria-current="page"] {
+  background-color: hsl(var(--ui-foreground) / 0.055);
+}
+
+#main-navigation nav button:not(:focus-visible) {
+  box-shadow: none;
+}
+
+#main-navigation .bg-ui-surface.shadow-ui-sm {
+  box-shadow: none;
+}
+
+/* The account row belongs to the sidebar; it does not need its own box. */
+#main-navigation > div:last-child > .bg-ui-surface {
+  padding: 0.25rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+@media (pointer: coarse) {
+  #main-navigation nav button {
+    height: 2.75rem;
+  }
+}
+
+/* ── 4. Screens ────────────────────────────────────────────────────────── */
+
+/* Overview: metrics read as one card, shortcuts as real targets. */
+[data-ui="page"] > .grid.divide-x.border-y {
+  overflow: hidden;
+  border: 1px solid hsl(var(--ui-border));
+  border-radius: var(--ui-radius-xl);
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* Two columns on phones: the first cell of each row has no divider. */
+@media (max-width: 639px) {
+  [data-ui="page"] > .grid.divide-x.border-y > button:nth-child(odd) {
+    border-left: 0;
+  }
+
+  [data-ui="page"] > .grid.divide-x.border-y > button:nth-child(n + 3) {
+    border-top: 1px solid hsl(var(--ui-border));
+  }
+
+  /* An unpaired last metric takes the whole row, so its divider does too. */
+  [data-ui="page"] > .grid.divide-x.border-y > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+[aria-labelledby="quick-actions-heading"] > .grid {
+  gap: 0.75rem;
+}
+
+[aria-labelledby="quick-actions-heading"] > .grid > button {
+  padding: 0.875rem 1rem;
+  border: 1px solid hsl(var(--ui-border));
+  border-radius: var(--ui-radius-lg);
+  background: hsl(var(--ui-surface));
+  transition: border-color 150ms ease;
+}
+
+[aria-labelledby="quick-actions-heading"] > .grid > button:hover {
+  border-color: hsl(var(--ui-border-hover));
+}
+
+/* Collections: give the three row actions the width they need on one line. */
+@media (min-width: 1024px) {
+  [class*="_150px_100px_130px_250px]"] {
+    grid-template-columns: minmax(0, 1.5fr) 140px 76px 116px 304px;
+  }
+}
+
+/* Projects: compact cards with a single-line footer. */
+.projects-directory article {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  padding: 1rem;
+}
+
+.projects-directory article:hover {
+  transform: none;
+  box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.08);
+}
+
+.projects-directory article > button {
+  border-radius: var(--ui-radius-xl);
+}
+
+/* Let the avatar and the template badge join the card grid directly. */
+.projects-directory article > button + div {
+  display: contents;
+}
+
+.projects-directory article > button + div > span {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid hsl(var(--ui-border));
+  border-radius: var(--ui-radius-md);
+  background: hsl(var(--ui-surface-subtle));
+  color: hsl(var(--ui-foreground));
+  font-size: 0.75rem;
+  box-shadow: none;
+}
+
+.projects-directory article > button + div > div {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: flex-start;
+}
+
+/* The status badge in the footer already says this in words. */
+.projects-directory article > button + div > div > span[aria-hidden="true"] {
+  display: none;
+}
+
+.projects-directory article > button + div + div {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: 0;
+}
+
+.projects-directory article h2,
+.projects-directory article h2 + p {
+  padding-right: 5rem;
+}
+
+.projects-directory article h2 + p {
+  margin-top: 0.125rem;
+}
+
+.projects-directory article > [role="group"] {
+  position: static;
+  grid-column: 1 / -1;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.projects-directory article > [role="group"] > div {
+  position: relative;
+  z-index: 10;
+  column-gap: 0.875rem;
+}
+
+.projects-directory article > [role="group"] > div:last-child {
+  position: absolute;
+  top: 0.8125rem;
+  right: 0.875rem;
+  column-gap: 0.25rem;
+}
+
+.projects-directory article > [role="group"] > div:first-child > button,
+.projects-directory article > [role="group"] > div:first-child > a {
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--ui-muted-foreground));
+}
+
+.projects-directory article > [role="group"] > div:first-child > button:hover,
+.projects-directory article > [role="group"] > div:first-child > a:hover {
+  color: hsl(var(--ui-foreground));
+}

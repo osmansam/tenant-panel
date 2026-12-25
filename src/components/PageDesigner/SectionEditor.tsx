@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { FiGrid, FiPlus, FiUpload } from "react-icons/fi";
-import { Input, Select } from "../ui";
+import React, { lazy, Suspense, useEffect, useState } from "react";
+import { FiBarChart2, FiGrid, FiLayout, FiMoreHorizontal, FiPlus, FiUpload } from "react-icons/fi";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Select } from "../ui";
 import { ComponentBlock, GridCell, GridSection } from "../../types/page";
 import { ContainerModel } from "../../utils/api/container";
 import type { PageFilterDefinition, PageModel as RuntimePageModel } from "../../utils/api/page";
@@ -8,6 +8,13 @@ import { getDesignerEditableCellId } from "../../utils/pageDesignerTableConfig";
 import { GenericButton } from "../panelComponents/FormElements/GenericButton";
 import { CellEditor } from "./CellEditor";
 import { ComponentModal } from "./ComponentModal";
+import { sectionName } from "./componentSummary";
+import { openSlots, type GridPosition } from "./gridSlots";
+import { DASHBOARD_COMPONENT_TYPE } from "../../dashboardBlocks/types";
+
+const DashboardBlockEditor = lazy(() =>
+  import("./DashboardBlockEditor").then((module) => ({ default: module.DashboardBlockEditor })),
+);
 
 export interface SectionEditorProps {
   section: GridSection;
@@ -20,7 +27,8 @@ export interface SectionEditorProps {
   filters: PageFilterDefinition[];
   onUpdateSection: (updates: Partial<GridSection>) => void;
   onEditorOpenChange: (open: boolean) => void;
-  onAddCell: () => void;
+  /** Without a position the cell goes in the next free place. */
+  onAddCell: (position?: GridPosition) => void;
   onAddCellWithExcel: () => void;
   onUpdateCell: (cellId: string, updates: Partial<GridCell>) => void;
   onDeleteCell: (cellId: string) => void;
@@ -30,6 +38,9 @@ export interface SectionEditorProps {
     component: ComponentBlock,
     editingComponentId?: string,
   ) => Promise<void> | void;
+  /** Saves a dashboard block in a new cell at the end of this section. */
+  onAddDashboardBlock: (component: ComponentBlock) => Promise<void> | void;
+  onOpenDashboardTemplates?: () => void;
   onAddPageFilter: (cellId: string) => void;
   onEditPageFilter: (cellId: string, filter: PageFilterDefinition) => void;
   onDeletePageFilter: (filterId: string) => void;
@@ -54,6 +65,8 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   onDeleteCell,
   onDeleteComponent,
   onCommitComponent,
+  onAddDashboardBlock,
+  onOpenDashboardTemplates,
   onAddPageFilter,
   onEditPageFilter,
   onDeletePageFilter,
@@ -61,10 +74,15 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   setSelectedCell,
 }) => {
   const [showComponentModal, setShowComponentModal] = useState(false);
+  // cellId null means the block gets its own new cell.
+  const [dashboardTarget, setDashboardTarget] = useState<{
+    cellId: string | null;
+    component: ComponentBlock | null;
+  } | null>(null);
   useEffect(() => {
-    onEditorOpenChange(showComponentModal);
+    onEditorOpenChange(showComponentModal || dashboardTarget !== null);
     return () => onEditorOpenChange(false);
-  }, [showComponentModal, onEditorOpenChange]);
+  }, [showComponentModal, dashboardTarget, onEditorOpenChange]);
   const [currentCellId, setCurrentCellId] = useState<string | null>(null);
   const [editingComponent, setEditingComponent] =
     useState<ComponentBlock | null>(null);
@@ -78,6 +96,10 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     if (editableCellId !== cellId) {
       onUpdateCell(cellId, { id: editableCellId });
     }
+    if ((component?.type as string) === DASHBOARD_COMPONENT_TYPE) {
+      setDashboardTarget({ cellId: editableCellId, component: component ?? null });
+      return;
+    }
     setCurrentCellId(editableCellId);
     setEditingComponent(component || null);
     setShowComponentModal(true);
@@ -85,100 +107,99 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-4 p-4">
-      {/* Section Settings */}
-      <section data-testid="section-layout-toolbar" aria-labelledby="section-settings-title" className="flex flex-col gap-3 rounded-ui-lg border border-ui-border bg-ui-surface p-3 lg:flex-row lg:items-end">
-        <div className="min-w-44 lg:self-center">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-ui-muted">Section {sectionIndex + 1}</p>
-          <h3 id="section-settings-title" className="text-sm font-semibold text-ui-foreground">Layout settings</h3>
+      <header
+        data-testid="section-layout-toolbar"
+        className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between"
+      >
+        <div className="min-w-0 xl:flex-1">
+          <p className="text-xs text-ui-muted">Section {sectionIndex + 1}</p>
+          <h3 className="truncate text-lg font-semibold tracking-tight text-ui-foreground">{sectionName(section)}</h3>
         </div>
-        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-lg">
-          <div className="grid grid-cols-[7rem_1fr] items-center gap-2 sm:block">
-            <label htmlFor="section-grid-columns" className="text-xs font-medium text-ui-muted sm:mb-1 sm:block">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-32">
+            <label htmlFor="section-grid-columns" className="mb-1 block text-xs font-medium text-ui-muted">
               Grid Columns
             </label>
             <Select
               id="section-grid-columns"
               value={section.columns}
-              onChange={(e) =>
-                onUpdateSection({ columns: parseInt(e.target.value) })
-              }
-              className="h-9 w-full rounded-ui-md border border-ui-border bg-ui-surface px-3 text-sm text-ui-foreground focus:outline-none focus:ring-2 focus:ring-ui-focus"
+              onChange={(e) => onUpdateSection({ columns: parseInt(e.target.value) })}
+              className="h-9 w-full"
             >
-              {[1, 2, 3, 4].map((n) => (
+              {[...new Set([1, 2, 3, 4, section.columns])].map((n) => (
                 <option key={n} value={n}>
                   {n} Column{n > 1 ? "s" : ""}
                 </option>
               ))}
             </Select>
           </div>
-          <div className="grid grid-cols-[7rem_1fr] items-center gap-2 sm:block">
-            <label htmlFor="section-grid-gap" className="text-xs font-medium text-ui-muted sm:mb-1 sm:block">
+          <div className="mr-2 w-24">
+            <label htmlFor="section-grid-gap" className="mb-1 block text-xs font-medium text-ui-muted">
               Gap (pixels)
             </label>
             <Input
               id="section-grid-gap"
               type="number"
-              value={section.gap}
-              onChange={(e) =>
-                onUpdateSection({ gap: parseInt(e.target.value) })
-              }
-              className="h-9 w-full rounded-ui-md border border-ui-border bg-ui-surface px-3 text-sm text-ui-foreground focus:outline-none focus:ring-2 focus:ring-ui-focus"
+              value={section.gap ?? ""}
+              onChange={(e) => onUpdateSection({ gap: parseInt(e.target.value) || 0 })}
+              className="h-9 w-full"
               min="0"
               max="64"
             />
           </div>
+          <GenericButton onClick={() => onAddCell()} iconLeft={<FiPlus size={15} />}>
+            Add cell
+          </GenericButton>
+          <GenericButton
+            onClick={() => {
+              const emptyCell = section.cells.find(
+                (cell) => cell.id === selectedCell && cell.components.length === 0,
+              );
+              setDashboardTarget({ cellId: emptyCell?.id ?? null, component: null });
+            }}
+            variant="outline"
+            iconLeft={<FiBarChart2 size={15} />}
+            title="Metric cards, trend charts, kanban, progress, feeds and more"
+          >
+            Add dashboard block
+          </GenericButton>
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label="More ways to add content" title="More ways to add content" className="w-9 px-0">
+              <FiMoreHorizontal size={16} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-64">
+              {onOpenDashboardTemplates && (
+                <DropdownMenuItem onClick={onOpenDashboardTemplates}>
+                  <FiLayout aria-hidden="true" size={15} className="shrink-0 text-ui-muted" />
+                  Add a dashboard template
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={onAddCellWithExcel}>
+                <FiUpload aria-hidden="true" size={15} className="shrink-0 text-ui-muted" />
+                Import a table from Excel
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </section>
+      </header>
 
-      {/* Grid Preview */}
-      <section aria-labelledby="grid-layout-title">
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 id="grid-layout-title" className="text-base font-semibold text-ui-foreground">
-              Grid Layout
-            </h3>
-            <p className="text-xs text-ui-muted mt-0.5">
-              Design your page structure with cells and components
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <GenericButton onClick={onAddCell} size="sm" iconLeft={<FiPlus size={15} />}>
-              Add cell
-            </GenericButton>
-            <GenericButton
-              onClick={onAddCellWithExcel}
-              size="sm"
-              variant="outline"
-              iconLeft={<FiUpload size={15} />}
-              title="Upload Excel and create cell with table"
-            >
-              Import Excel
-            </GenericButton>
-          </div>
-        </div>
-
+      <section aria-label="Section layout" className="overflow-x-auto p-0.5">
         <div
           data-testid="grid-layout-canvas"
-          className="grid min-h-[280px] gap-3 rounded-ui-lg border border-dashed border-ui-border bg-ui-subtle/40 p-3"
+          className="grid min-h-[280px] content-start"
           style={{
-            gridTemplateColumns: `repeat(${section.columns}, 1fr)`,
-            gap: `${section.gap}px`,
+            gridTemplateColumns: `repeat(${section.columns}, minmax(${section.columns > 1 ? "15rem" : "0"}, 1fr))`,
+            gap: `${section.gap ?? 16}px`,
           }}
         >
           {section.cells.length === 0 ? (
-            <div className="col-span-full flex items-center justify-center py-16">
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-ui-surface-subtle flex items-center justify-center">
-                  <FiGrid size={28} className="text-ui-placeholder" />
-                </div>
-                <p className="text-sm text-ui-muted mb-3">No cells yet</p>
-                <button
-                  onClick={onAddCell}
-                  className="text-sm text-ui-foreground font-medium hover:underline"
-                >
-                  Add your first cell
-                </button>
-              </div>
+            <div className="col-span-full flex flex-col items-center justify-center rounded-ui-xl border border-dashed border-ui-border-strong py-16 text-center">
+              <FiGrid aria-hidden="true" size={24} className="mb-3 text-ui-muted" />
+              <p className="text-sm font-medium text-ui-foreground">This section is empty</p>
+              <p className="mb-4 mt-1 text-xs text-ui-muted">Cells hold your tables, charts, forms and filters.</p>
+              <GenericButton size="sm" variant="outline" onClick={() => onAddCell()} iconLeft={<FiPlus size={15} />}>
+                Add your first cell
+              </GenericButton>
             </div>
           ) : (
             section.cells.map((cell) => (
@@ -190,12 +211,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                     filter.placement.kind === "cell" &&
                     filter.placement.cellId === cell.id,
                 )}
-                schemas={schemas}
                 isSelected={selectedCell === cell.id}
-                onSelect={() => setSelectedCell(cell.id)}
+                onSelect={() => setSelectedCell(selectedCell === cell.id ? null : cell.id)}
                 onUpdate={(updates) => onUpdateCell(cell.id, updates)}
                 onDelete={() => onDeleteCell(cell.id)}
                 onAddComponent={() => openComponentModal(cell.id)}
+                onAddDashboardBlock={() => setDashboardTarget({ cellId: cell.id, component: null })}
                 onAddPageFilter={() => onAddPageFilter(cell.id)}
                 onEditPageFilter={(filter) => onEditPageFilter(cell.id, filter)}
                 onDeletePageFilter={onDeletePageFilter}
@@ -208,8 +229,40 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
               />
             ))
           )}
+          {openSlots(section).map(({ row, column }) => (
+            <button
+              key={`${row}-${column}`}
+              type="button"
+              aria-label={`Add cell at ${row},${column}`}
+              onClick={() => onAddCell({ row, column })}
+              style={{ gridRow: row, gridColumn: column }}
+              className="flex min-h-28 items-center justify-center gap-1.5 rounded-ui-xl border border-dashed border-ui-border-strong text-xs font-medium text-ui-muted transition-colors hover:bg-ui-surface hover:text-ui-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ui-focus"
+            >
+              <FiPlus aria-hidden="true" size={14} />
+              Add cell
+            </button>
+          ))}
         </div>
       </section>
+
+      {dashboardTarget && (
+        <Suspense fallback={null}>
+          <DashboardBlockEditor
+            containers={containers}
+            page={page}
+            editingComponent={dashboardTarget.component}
+            onClose={() => setDashboardTarget(null)}
+            onSave={async (component) => {
+              if (dashboardTarget.cellId) {
+                await onCommitComponent(dashboardTarget.cellId, component, dashboardTarget.component?.id);
+              } else {
+                await onAddDashboardBlock(component);
+              }
+              setDashboardTarget(null);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Component Modal */}
       {showComponentModal && currentCellId !== null && (

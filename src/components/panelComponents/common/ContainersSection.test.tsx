@@ -191,11 +191,29 @@ describe("ContainersSection", () => {
       "fields",
     );
 
-    await user.click(within(row).getByRole("button", { name: "View Data" }));
+    await user.click(within(row).getByRole("button", { name: "Preview schema" }));
     expect(screen.getByRole("dialog", { name: "container-data" })).toHaveAttribute(
       "data-container",
       "schema-3",
     );
+  });
+
+  it("reorders the filtered collections without losing the search", async () => {
+    render(<ContainersSection />);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search collections" }), "schema-");
+    await userEvent.click(screen.getByRole("combobox", { name: "Collection order" }));
+    await userEvent.click(screen.getByRole("option", { name: "Name Z–A" }));
+    expect(screen.getAllByRole("article")[0]).toHaveAccessibleName("schema-40 collection");
+    expect(screen.getByRole("searchbox", { name: "Search collections" })).toHaveValue("schema-");
+  });
+
+  it("supports opening a dedicated workspace without starting a modal", async () => {
+    const open = vi.fn();
+    render(<ContainersSection onOpenCollection={open} />);
+    const row = screen.getByRole("article", { name: "schema-3 collection" });
+    await userEvent.click(within(row).getByRole("button", { name: "schema-3" }));
+    expect(open).toHaveBeenCalledWith(mockContainers[2], "details");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("shows the project empty state when there are no collections", () => {

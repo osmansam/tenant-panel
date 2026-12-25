@@ -20,3 +20,12 @@ it('explains last-administrator protection without discarding the confirmation',
 });
 
 it('offers tenant-authorized invitations for an adminless project',async()=>{state.scope='tenant';state.roles=['tenant_owner'];state.get.mockImplementation((path:string)=>Promise.resolve({data:{data:path.includes('capabilities')?{scope:'tenant',tenantId:'t',projectId:'',membersEnabled:true,canManageMembers:true,canInvite:true,canRecover:true}:{items:[],recoveryRequired:true}}}));render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter initialEntries={['/projects/p/members']}><Routes><Route path='/projects/:projectId/members' element={<ProjectMembersPage/>}/></Routes></MemoryRouter></QueryClientProvider>);await screen.findByRole('heading',{name:'Administrator recovery required'});expect(screen.getByRole('button',{name:'Invite collaborator'})).toBeInTheDocument();state.scope='project'});
+
+it('filters loaded members by identity and restores the directory without another request',async()=>{
+ state.scope='project';state.roles=['project_admin'];state.get.mockReset();
+ state.get.mockImplementation((path:string)=>Promise.resolve({data:{data:path.includes('capabilities')?{scope:'project',tenantId:'t',projectId:'p',membersEnabled:true,canManageMembers:true,canInvite:false,canRecover:false}:{items:[{id:'alice',userId:'alice',name:'Alice',email:'alice@example.test',roles:['project_admin'],status:'active',version:1},{id:'bob',userId:'bob',name:'Bob',email:'bob@example.test',roles:['project_viewer'],status:'active',version:1}],recoveryRequired:false}}}));
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter><ProjectMembersPage/></MemoryRouter></QueryClientProvider>);
+ await screen.findByRole('heading',{name:'Alice'});fireEvent.change(screen.getByRole('searchbox',{name:'Search members'}),{target:{value:'bob'}});
+ expect(screen.queryByRole('heading',{name:'Alice'})).not.toBeInTheDocument();expect(screen.getByRole('heading',{name:'Bob'})).toBeInTheDocument();
+ fireEvent.change(screen.getByRole('searchbox',{name:'Search members'}),{target:{value:''}});expect(screen.getByRole('heading',{name:'Alice'})).toBeInTheDocument();
+});

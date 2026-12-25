@@ -3,10 +3,14 @@ import { FormComponentConfig, TableComponentConfig } from "../../types/page";
 import { cleanDesignerGeneratedRelationColumns, cleanDesignerTableColumnTemplate, cleanDesignerTableDataFields, cleanDesignerTableDataMode, cleanDesignerTableDrag, cleanDesignerTableToggles, cleanDesignerToggleBinding, normalizeDesignerTableColumnLink } from "../../utils/pageDesignerTableConfig";
 import { cleanArrayTableDataMode, cleanArrayTableSource } from "../../utils/pageDesignerArraySource";
 import { normalizeDesignerCalculations } from "./formCalculationEditor";
+import { cleanThemeConfig } from "../../utils/uiTheme";
 
 export const cleanTableConfig = (
   tableConfig: TableComponentConfig,
-): TableComponentConfig => ({
+): TableComponentConfig => {
+  const theme = cleanThemeConfig(tableConfig.theme);
+  return {
+  ...(theme ? { theme } : {}),
   dataMode: cleanDesignerTableDataMode(
     cleanArrayTableDataMode(tableConfig.dataMode, tableConfig.arraySource),
   ),
@@ -255,7 +259,8 @@ export const cleanTableConfig = (
         ),
       }
     : {}),
-});
+  };
+};
 
 // Exported for a save-boundary regression test; this remains a pure serializer.
 // eslint-disable-next-line react-refresh/only-export-components

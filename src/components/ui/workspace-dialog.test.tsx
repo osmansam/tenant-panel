@@ -136,3 +136,14 @@ describe("WorkspaceDialog", () => {
   });
 
 });
+
+it('renders an inline workspace without trapping focus or handling Escape as dismissal', async () => {
+  const close = vi.fn();
+  render(<><button>Outside workspace</button><WorkspaceDialog open presentation="inline" onClose={close} title="Schema editor"><button>Save schema</button></WorkspaceDialog></>);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Save schema' }));
+  await userEvent.keyboard('{Escape}');
+  expect(close).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Outside workspace' }));
+  expect(screen.getByRole('button', { name: 'Outside workspace' })).toHaveFocus();
+});

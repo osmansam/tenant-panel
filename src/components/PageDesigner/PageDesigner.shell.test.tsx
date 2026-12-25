@@ -68,7 +68,7 @@ describe("PageDesigner workspace shell", () => {
     await user.click(firstSection);
     expect(firstSection).toHaveAttribute("aria-current", "true");
     expect(
-      screen.getByText("Quarterly revenue performance by customer segment"),
+      screen.getByRole("heading", { level: 4, name: "Quarterly revenue performance by customer segment" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete section 1" })).toBeInTheDocument();
     expect(screen.getByRole("main", { name: "Page canvas" })).toBeInTheDocument();

@@ -8,7 +8,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (value: string) => value }),
 }));
 
-vi.mock("react-router-dom", () => ({ Navigate: () => null }));
+vi.mock("react-router-dom", () => ({ Navigate: () => null, useNavigate: () => vi.fn() }));
 vi.mock("../hooks/useCurrentProject", () => ({
   useCurrentProject: () => ({
     isInProject: true,
