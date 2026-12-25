@@ -153,7 +153,7 @@ it('switches domain inspection without repeating every readiness panel and filte
  state.get.mockResolvedValue({data:{data:{items:[domain,second],total:2,page:1,limit:100,allowance:{projectLimit:10,tenantLimit:100},platformHostname:'project.platform.com'}}});
  render(view());await screen.findByRole('heading',{name:'example.com'});
  expect(screen.queryByRole('heading',{name:'api.example.com'})).not.toBeInTheDocument();
- await userEvent.click(screen.getByRole('button',{name:/api.example.com/}));expect(screen.getByRole('heading',{name:'api.example.com'})).toBeInTheDocument();
+ await userEvent.click(screen.getByRole('button',{name:/api\.example\.com/}));expect(screen.getByRole('heading',{name:'api.example.com'})).toBeInTheDocument();
  await userEvent.type(screen.getByRole('searchbox',{name:'Filter domains on this page'}),'missing');
  expect(screen.getByText('No domains match these filters.')).toBeInTheDocument();
  expect(screen.getByRole('heading',{name:'api.example.com'})).toBeInTheDocument();
