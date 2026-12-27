@@ -679,8 +679,8 @@ export const AddFieldModal: React.FC<AddFieldModalProps> = ({
               </div>
             )}
 
-            {/* Equation (for int type) */}
-            {fieldData.type === "int" && (
+            {/* Equation (for number types) */}
+            {(fieldData.type === "int" || fieldData.type === "float") && (
               <div>
                 <label className="block text-sm font-medium text-ui-foreground mb-2">
                   {t("Equation")}{" "}
