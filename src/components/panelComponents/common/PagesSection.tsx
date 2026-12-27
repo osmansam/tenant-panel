@@ -9,13 +9,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { FiArrowDown, FiArrowUp, FiCode, FiInfo, FiLayout, FiMoreHorizontal, FiNavigation, FiPlus, FiSearch, FiSettings } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiCode, FiInfo, FiLayout, FiMoreHorizontal, FiNavigation, FiPlus, FiSearch, FiSettings, FiTrash2 } from "react-icons/fi";
 import { UnsavedChangesGuard } from "../../../common/UnsavedChangesGuard";
 import { useModalFocus } from "../../../hooks/useModalFocus";
 import { useUserContext } from "../../../context/User.context";
 import {
   PageModel,
   useCreatePage,
+  useDeletePage,
   useGetTenantPagesQuery,
   useUpdatePage,
   CreatePagePayload,
@@ -102,6 +103,9 @@ const PagesSectionWorkspace: React.FC = () => {
   const [editorTab, setEditorTab] = useState<"content" | "navigation" | "settings" | "requests">("content");
   const { updatePage, updatePageAsync, isUpdating } = useUpdatePage();
   const { createPageAsync, isCreating } = useCreatePage();
+  const { deletePageAsync, isDeleting } = useDeletePage();
+  const [deletingPage, setDeletingPage] = useState<PageModel | null>(null);
+  const keepPageRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!showDesigner || (!hasUnsavedChanges && !hasNestedEditor && !showVisualSectionPicker && !isSavingPage)) return;
@@ -136,6 +140,11 @@ const PagesSectionWorkspace: React.FC = () => {
   const canCreatePages = hasManagementPermission(
     user?.roles,
     "project.page.write",
+  );
+
+  const canDeletePages = hasManagementPermission(
+    user?.roles,
+    "project.page.delete",
   );
 
   const handleViewPage = (page: PageModel) => {
@@ -214,6 +223,19 @@ const PagesSectionWorkspace: React.FC = () => {
   const getPageById = (pageId?: string | null) => {
     if (!pageId) return undefined;
     return pages.find((page) => getPageId(page) === pageId);
+  };
+
+  const childPages = deletingPage
+    ? pages.filter((page) => page.parentPageId === getPageId(deletingPage))
+    : [];
+  const confirmDeletePage = async () => {
+    if (!deletingPage) return;
+    try {
+      await deletePageAsync(getPageId(deletingPage));
+      setDeletingPage(null);
+    } catch {
+      // The error is already shown; keep the dialog open to try again.
+    }
   };
 
   const isDescendantPage = (candidateParentId: string, pageId: string) => {
@@ -712,6 +734,15 @@ const PagesSectionWorkspace: React.FC = () => {
                             </DropdownMenuItem>
                           </>
                         )}
+                        {canDeletePages && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setDeletingPage(page)}>
+                              <FiTrash2 className="h-3.5 w-3.5 text-ui-danger" />
+                              <span className="text-ui-danger">{t("Delete page")}</span>
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -944,6 +975,32 @@ const PagesSectionWorkspace: React.FC = () => {
 
       <WorkspaceDialog open={isDiscardDialogOpen} onClose={() => setIsDiscardDialogOpen(false)} layer="nested" className="max-w-md" initialFocusRef={keepEditingRef} title={t("Discard unsaved changes?")} footer={<ResponsiveActionBar><GenericButton ref={keepEditingRef} variant="outline" onClick={() => setIsDiscardDialogOpen(false)}>{t("Keep editing")}</GenericButton><GenericButton variant="danger" onClick={handleCancelDesigner}>{t("Discard changes")}</GenericButton></ResponsiveActionBar>}>
         <p className="text-sm leading-6 text-ui-muted">{t("Your page has changes that have not been saved. Keep editing to save them, or discard them to return to the page list.")}</p>
+      </WorkspaceDialog>
+
+      <WorkspaceDialog
+        open={Boolean(deletingPage)}
+        onClose={() => { if (!isDeleting) setDeletingPage(null); }}
+        className="max-w-md"
+        initialFocusRef={keepPageRef}
+        title={childPages.length ? t("This page cannot be deleted yet") : t("Delete this page?")}
+        footer={
+          <ResponsiveActionBar>
+            <GenericButton ref={keepPageRef} variant="outline" disabled={isDeleting} onClick={() => setDeletingPage(null)}>
+              {childPages.length ? t("Close") : t("Keep page")}
+            </GenericButton>
+            {childPages.length === 0 && (
+              <GenericButton variant="danger" disabled={isDeleting} onClick={() => void confirmDeletePage()}>
+                {isDeleting ? t("Deleting…") : t("Delete page")}
+              </GenericButton>
+            )}
+          </ResponsiveActionBar>
+        }
+      >
+        <p className="text-sm leading-6 text-ui-muted">
+          {childPages.length
+            ? t("Other pages are under “{{name}}”: {{children}}. Move or delete them first.", { name: deletingPage?.name, children: childPages.map((page) => page.name).join(", ") })
+            : t("“{{name}}” and its layout will be deleted. This cannot be undone. Your collections and records stay.", { name: deletingPage?.name })}
+        </p>
       </WorkspaceDialog>
 
       <UnsavedChangesGuard when={showDesigner && (hasUnsavedChanges || hasNestedEditor || showVisualSectionPicker || isSavingPage)} saving={isSavingPage} />

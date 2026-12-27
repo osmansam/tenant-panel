@@ -108,6 +108,13 @@ export interface ImportPlan {
   tables: { key: string; schemaName: string }[];
   links: ImportLink[];
   calculations: ImportCalculation[];
+  pages: ImportPage[];
+}
+
+/** One table fills the page; several become its tabs. */
+export interface ImportPage {
+  name: string;
+  tables: { key: string; title: string }[];
 }
 
 export interface ImportedCollection {
@@ -208,7 +215,10 @@ export function useExcelImport() {
 
   const importFiles = useCallback(
     async (files: File[], plan: ImportPlan) => {
-      const result = await post<{ collections: ImportedCollection[] }>(
+      const result = await post<{
+        collections: ImportedCollection[];
+        pages?: { id: string; name: string; slug: string }[];
+      }>(
         "upload-multiple",
         files,
         plan,
@@ -216,7 +226,12 @@ export function useExcelImport() {
       void queryClient.invalidateQueries({
         queryKey: ["containers", tenantSlug, projectSlug],
       });
-      return result.collections;
+      for (const key of ["pages", "tenantPages"]) {
+        void queryClient.invalidateQueries({
+          queryKey: [key, tenantSlug, projectSlug],
+        });
+      }
+      return { collections: result.collections, pages: result.pages ?? [] };
     },
     [post, queryClient, tenantSlug, projectSlug],
   );
