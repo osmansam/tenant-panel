@@ -54,7 +54,7 @@ const importButton = () => screen.getByRole("button", { name: "Import" });
 describe("ExcelUploadModal", () => {
   beforeEach(() => {
     analyze.mockReset().mockImplementation(() => Promise.resolve(analysis()));
-    importFiles.mockReset().mockResolvedValue([]);
+    importFiles.mockReset().mockResolvedValue({ collections: [], pages: [] });
   });
 
   it("reads several files together and rejects old formats", async () => {
@@ -151,6 +151,53 @@ describe("ExcelUploadModal", () => {
     await userEvent.click(importButton());
     expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was saved.");
     expect(importButton()).toBeEnabled();
+  });
+
+  describe("pages", () => {
+    const ready = async () => {
+      await review();
+      await userEvent.click(screen.getByRole("button", { name: "Leave the rest empty" }));
+    };
+    const importedPages = async () => {
+      await userEvent.click(importButton());
+      return (importFiles.mock.calls[0][1] as ImportPlan).pages;
+    };
+    const customers = { key: "0", title: "Customers" };
+    const orders = { key: "1", title: "Orders" };
+
+    it("suggests a layout and creates the one that is chosen", async () => {
+      await ready();
+      expect(screen.getByRole("radio", { name: "A page for each file" })).toBeChecked();
+      expect(screen.queryByRole("radio", { name: "Related files together" })).toBeNull();
+      await userEvent.click(screen.getByRole("radio", { name: "One page with tabs" }));
+      fireEvent.change(screen.getByLabelText("Page name"), { target: { value: "" } });
+      expect(importButton()).toBeDisabled();
+      expect(screen.getByText("Name every page and tab to continue")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Page name"), { target: { value: "Shop" } });
+      fireEvent.change(screen.getByLabelText("Tab name for Orders.xlsx"), { target: { value: "Sales" } });
+      expect(await importedPages()).toEqual([{ name: "Shop", tables: [customers, { key: "1", title: "Sales" }] }]);
+    });
+
+    it("moves files between pages and removes a page without losing the file", async () => {
+      await ready();
+      pick("Move Orders.xlsx to", "Customers");
+      expect(screen.getAllByLabelText("Page name")).toHaveLength(1);
+      pick("Move Orders.xlsx to", "New page");
+      await userEvent.click(screen.getByRole("button", { name: "Remove page Customers" }));
+      expect(screen.getByText("Imported without a page")).toBeInTheDocument();
+      pick("Add Customers.xlsx to", "Orders");
+      await userEvent.click(screen.getByRole("button", { name: "Remove page Orders" }));
+      pick("Add Orders.xlsx to", "New page");
+      expect(await importedPages()).toEqual([{ name: "Orders", tables: [orders] }]);
+      expect((importFiles.mock.calls[0][1] as ImportPlan).tables).toHaveLength(2);
+    });
+
+    it("can import without pages", async () => {
+      await ready();
+      await userEvent.click(screen.getByRole("radio", { name: "No pages" }));
+      expect(screen.queryByLabelText("Page name")).toBeNull();
+      expect(await importedPages()).toEqual([]);
+    });
   });
 
   describe("calculations", () => {

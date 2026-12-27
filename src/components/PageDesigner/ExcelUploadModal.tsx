@@ -12,14 +12,23 @@ import {
   type CalculationReport,
   type ExcelAnalysis,
   type ImportLink,
+  type ImportPage,
   type LinkReport,
   type SuggestedCalculation,
 } from "../../utils/api/excelImport";
+import {
+  layoutPages,
+  pagesComplete,
+  plannedPages,
+  suggestLayout,
+  type PageLayout,
+} from "../../utils/excelPages";
 import { GenericButton } from "../panelComponents/FormElements/GenericButton";
 import { Button, Field, Input, ResponsiveActionBar, Select, WorkspaceDialog } from "../ui";
 import { ExcelCalculationCard } from "./ExcelCalculationCard";
 import { ExcelLinkCard } from "./ExcelLinkCard";
 import { ExcelLinkDiagram } from "./ExcelLinkDiagram";
+import { ExcelPagesEditor } from "./ExcelPagesEditor";
 
 interface ExcelUploadModalProps {
   isOpen: boolean;
@@ -68,6 +77,8 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
   const [names, setNames] = useState<Record<string, string>>({});
   const [links, setLinks] = useState<ReviewLink[]>([]);
   const [calculations, setCalculations] = useState<ReviewCalculation[]>([]);
+  const [chosenLayout, setChosenLayout] = useState<PageLayout | null>(null);
+  const [editedPages, setEditedPages] = useState<ImportPage[] | null>(null);
   const [busy, setBusy] = useState<"" | "reading" | "checking" | "importing">("");
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
@@ -85,6 +96,18 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
   );
 
   const importing = busy === "importing";
+  const tables = analysis?.tables ?? [];
+  const currentLinks = links.map((item) => item.link);
+  const suggestedLayout = suggestLayout(tables, currentLinks);
+  // "Grouped" stops being an option when the links no longer support it.
+  const layout =
+    chosenLayout && (chosenLayout !== "grouped" || suggestedLayout === "grouped")
+      ? chosenLayout
+      : suggestedLayout;
+  // Until someone edits the pages, they follow the links on screen.
+  const pages =
+    editedPages ??
+    layoutPages(layout, tables, currentLinks, t("Imported data"));
 
   const addFiles = (incoming: FileList | null) => {
     const selected = Array.from(incoming ?? []);
@@ -176,6 +199,7 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
           // Decisions count here because calculations may use linked records.
           links: complete.map(({ link }) => link),
           calculations: checked.map(planned),
+          pages: [],
         });
         if (check !== latestCheck.current) return;
         const reports = new Map(
@@ -274,8 +298,10 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
   const badCalculation = calculations.some(
     (item) => item.active && (!item.report || Boolean(item.report.error)),
   );
+  const badPage = !pagesComplete(pages);
   const ready =
     !busy &&
+    !badPage &&
     !badName &&
     !incomplete &&
     !badCalculation &&
@@ -294,12 +320,23 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
         })),
         links: links.map((item) => item.link),
         calculations: calculations.filter((item) => item.active).map(planned),
+        pages: plannedPages(pages),
       });
+      const values = {
+        count: result.collections.length,
+        rows: result.collections.reduce(
+          (sum, item) => sum + item.rowsInserted,
+          0,
+        ),
+        pages: result.pages.map((page) => page.name).join(", "),
+      };
       toast.success(
-        t("{{count}} collections imported with {{rows}} records", {
-          count: result.length,
-          rows: result.reduce((sum, item) => sum + item.rowsInserted, 0),
-        }),
+        result.pages.length
+          ? t(
+              "{{count}} collections imported with {{rows}} records. New pages: {{pages}}",
+              values,
+            )
+          : t("{{count}} collections imported with {{rows}} records", values),
       );
       onUploadSuccess?.();
       onClose();
@@ -322,7 +359,9 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
         ? t("{{count}} values need a decision", { count: undecided })
         : badCalculation && !busy
           ? t("Finish the calculation or import plain values")
-          : "";
+          : badPage
+            ? t("Name every page and tab to continue")
+            : "";
 
   return (
     <WorkspaceDialog
@@ -352,6 +391,8 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
               setAnalysis(null);
               setLinks([]);
               setCalculations([]);
+              setChosenLayout(null);
+              setEditedPages(null);
               setBusy("");
               setError("");
             }}
@@ -612,6 +653,32 @@ function ExcelImportDialog({ onClose, onUploadSuccess }: ExcelUploadModalProps) 
               </ul>
             </section>
           )}
+
+          <section aria-labelledby="excel-import-pages">
+            <h3
+              id="excel-import-pages"
+              className="text-sm font-semibold text-ui-foreground"
+            >
+              {t("Pages")}
+            </h3>
+            <p className="mb-3 mt-1 text-sm leading-6 text-ui-muted">
+              {t(
+                "Choose the pages to create for this data. You can edit or delete them later.",
+              )}
+            </p>
+            <ExcelPagesEditor
+              tables={analysis.tables}
+              pages={pages}
+              layout={editedPages ? null : layout}
+              suggested={suggestedLayout}
+              disabled={importing}
+              onLayoutChange={(next) => {
+                setChosenLayout(next);
+                setEditedPages(null);
+              }}
+              onPagesChange={setEditedPages}
+            />
+          </section>
         </div>
       )}
     </WorkspaceDialog>
