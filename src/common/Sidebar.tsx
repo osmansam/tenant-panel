@@ -54,7 +54,6 @@ export const Sidebar = () => {
   // Filter routes based on current context (tenant vs project)
   const getVisibleRoutes = () => {
     return routes.filter((route) => {
-      if (route.path === "/record-history") return isInProject && hasManagementPermission(user?.roles, "project.audit.read");
       if (route.path === "/account/security") return true;
       if (route.path === "/settings/security") return !isInProject && user?.roleScope === "tenant" && hasManagementPermission(user?.roles, "tenant.security.read");
       if (route.path === "/domains") return isInProject && hasManagementPermission(user?.roles, "project.domains.read");
@@ -244,7 +243,7 @@ export const Sidebar = () => {
                 { label: "Workspace", paths: ["/dashboard", "/projects"] },
                 { label: "Build", paths: ["/collections", "/pages", "/pages/visual-builder"] },
                 { label: "Configure", paths: ["/localization", "/domains", "/integrations"] },
-                { label: "Administration", paths: ["/members", "/settings", "/record-history", "/account/security"] },
+                { label: "Administration", paths: ["/members", "/settings", "/account/security"] },
               ];
               const assignedPaths = new Set(navGroups.flatMap((g) => g.paths));
               const sidebarRoutes = visibleRoutes.filter((r) => r.isOnSidebar);
