@@ -7,6 +7,8 @@ import {
 } from "../../utils/api/auth";
 import { GenericButton } from "../panelComponents/FormElements/GenericButton";
 import TextInput from "../panelComponents/FormElements/TextInput";
+import { getMFAErrorCode, mfaErrorMessage } from "../../utils/api/mfa";
+import { Input, Label } from "../ui";
 
 interface TenantLoginFormProps {
   onError?: (error: unknown) => void;
@@ -23,6 +25,7 @@ export const TenantLoginForm: React.FC<TenantLoginFormProps> = ({
     password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [needsMFA, setNeedsMFA] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [errors, setErrors] = useState<Partial<TenantLoginCredentials>>({});
 
@@ -34,9 +37,23 @@ export const TenantLoginForm: React.FC<TenantLoginFormProps> = ({
 
   const { tenantLogin } = useTenantLogin(undefined, (error) => {
     setIsLoading(false);
+    const code = getMFAErrorCode(error);
+    if (code === "mfa_required") {
+      setNeedsMFA(true);
+      setSubmitError("");
+      return;
+    }
+    if (code?.startsWith("mfa_")) {
+      setSubmitError(t(mfaErrorMessage(error)));
+      return;
+    }
     setSubmitError(t("We could not sign you in. Check your details and try again."));
     if (onError) onError(error);
   });
+
+  useLayoutEffect(() => {
+    if (needsMFA) formRef.current?.querySelector<HTMLInputElement>('input[name="mfaCode"]')?.focus();
+  }, [needsMFA]);
 
   const { initiateGoogleLogin } = useGoogleLogin((error) => {
     setSubmitError(t("Google sign-in could not be started. Please try again."));
@@ -58,6 +75,8 @@ export const TenantLoginForm: React.FC<TenantLoginFormProps> = ({
       newErrors.password = t("Password must be at least 6 characters");
     }
 
+    if (needsMFA && !credentials.mfaCode?.trim()) newErrors.mfaCode = t("Verification code is required");
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -73,7 +92,7 @@ export const TenantLoginForm: React.FC<TenantLoginFormProps> = ({
 
     setIsLoading(true);
     setErrors({});
-    tenantLogin({ ...credentials, email: credentials.email.trim() });
+    tenantLogin({ ...credentials, email: credentials.email.trim(), ...(credentials.mfaCode !== undefined ? { mfaCode: credentials.mfaCode.trim() } : {}) });
   };
 
   const handleGoogleLogin = () => {
@@ -86,8 +105,10 @@ export const TenantLoginForm: React.FC<TenantLoginFormProps> = ({
       setErrors((previous) => ({ ...previous, [field]: undefined }));
       setCredentials((prev) => ({
         ...prev,
+        ...(field !== "mfaCode" ? { mfaCode: undefined } : {}),
         [field]: value,
       }));
+      if (field !== "mfaCode") setNeedsMFA(false);
     };
 
   return (
@@ -131,6 +152,14 @@ export const TenantLoginForm: React.FC<TenantLoginFormProps> = ({
           error={errors.password}
           isOnClearActive={false}
         />
+
+        {needsMFA && <div className="space-y-2 rounded-ui-md border border-ui-border bg-ui-page p-3">
+          <p className="text-sm font-medium">{t("Two-factor authentication")}</p>
+          <Label htmlFor="tenant-mfa-code">{t("Authenticator or recovery code")}</Label>
+          <Input id="tenant-mfa-code" name="mfaCode" autoComplete="one-time-code" maxLength={128} value={credentials.mfaCode || ""} onChange={e => handleInputChange("mfaCode")(e.target.value)} disabled={isLoading} required aria-invalid={!!errors.mfaCode} aria-describedby={errors.mfaCode ? "tenant-mfa-error" : "tenant-mfa-help"} />
+          <p id="tenant-mfa-help" className="text-xs text-ui-muted">{t("Use a code from your authenticator app or one of your saved recovery codes.")}</p>
+          {errors.mfaCode && <p id="tenant-mfa-error" className="text-sm text-ui-danger">{errors.mfaCode}</p>}
+        </div>}
 
         <GenericButton
           type="submit"

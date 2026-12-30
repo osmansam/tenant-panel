@@ -1,4 +1,6 @@
 export type ManagementPermission =
+  | "tenant.security.read"
+  | "tenant.security.manage"
   | "project.config.read"
   | "project.domains.read"
   | "project.domains.manage"
@@ -34,6 +36,8 @@ export type ManagementPermission =
   | "tenant.branding.manage";
 
 const permissionRoles: Record<ManagementPermission, readonly string[]> = {
+ "tenant.security.read": ["tenant_owner", "tenant_admin"],
+ "tenant.security.manage": ["tenant_owner", "tenant_admin"],
   "tenant.account.read": ["tenant_owner","tenant_admin","tenant_billing","tenant_auditor","tenant_member"],
   "tenant.projects.discover": ["tenant_owner","tenant_admin","tenant_billing","tenant_auditor","tenant_member"],
   "tenant.project.read": ["tenant_owner","tenant_admin","tenant_billing","tenant_auditor","tenant_member"],

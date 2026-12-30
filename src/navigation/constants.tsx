@@ -6,6 +6,7 @@ export enum PublicRoutes {
   Login = "/login",
   AcceptInvitation = "/invitations/accept",
   Register = "/register",
+  SSOCallback = "/auth/sso/callback",
   GoogleCallback = "/auth/google/callback",
 }
 
@@ -25,6 +26,10 @@ export enum Routes {
   Settings = "/settings",
   Users = "/users",
   Profile = "/profile",
+  TenantSecurity = "/settings/security",
+  CompanySSO = "/settings/sso",
+  AccountSecurity = "/account/security",
+  RecordHistory = "/record-history",
 }
 
 // Route metadata for navigation and sidebar
@@ -40,6 +45,10 @@ export interface RouteConfig {
 
 // Static/system routes configuration
 export const systemRoutes: RouteConfig[] = [
+ { name: "Workspace security", path: Routes.TenantSecurity, isOnSidebar: true, icon: "MdLock", requiredRoles: ["tenant_owner", "tenant_admin"] },
+ { name: "Company SSO", path: Routes.CompanySSO, isOnSidebar: true, icon: "MdLock", requiredRoles: ["tenant_owner", "tenant_admin"] },
+  { name: "Account security", path: Routes.AccountSecurity, isOnSidebar: true, icon: "MdLock" },
+  { name: "Record history", path: Routes.RecordHistory, isOnSidebar: true, icon: "MdSchedule", requiredRoles: ["project_admin", "project_developer", "project_support"] },
   {
     name: "Dashboard",
     path: Routes.Dashboard,

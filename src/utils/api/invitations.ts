@@ -21,6 +21,7 @@ export async function resumeInvitation(): Promise<InvitationPreview> {
 export async function reauthenticateInvitationAccount(input: {
   email: string;
   password: string;
+  mfaCode?: string;
 }): Promise<InvitationPreview> {
   return (await axiosClient.post(base + '/reauthenticate', input)).data.data;
 }

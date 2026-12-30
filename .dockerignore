@@ -8,3 +8,12 @@ output
 .vercel
 .env*
 *.tsbuildinfo
+
+# Local agent worktrees and private/generated environments stay out of builds.
+.claude
+.codex
+.agents
+.staging
+**/.env*
+**/node_modules
+**/.git

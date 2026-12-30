@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useUserContext } from '../context/User.context';
 import { readStoredTenant, readStoredUser } from '../utils/persistedContext';
 import { MANAGEMENT_ACCESS_CHANGED, ManagementContextChangedError, managementWorkspaceKey, refreshManagementContext } from '../utils/managementSession';
+import { emitCurrentProjectChange } from './useCurrentProject';
 import type { Tenant } from '../types';
 import { switchManagementTenant } from '../utils/api/auth';
 const useAuth = () => {
@@ -48,10 +49,13 @@ const useAuth = () => {
       try {
         const view = await refreshManagementContext(latest.current.user);
         if (!cancelled && generation === epoch.current && workspace === managementWorkspaceKey()) {
-          if (JSON.stringify(view.user.roles) !== JSON.stringify(latest.current.user?.roles)) client.clear();
-          verification.current = identity;
+          const restoredTenant = latest.current.user?.roleScope === 'project' && view.user.roleScope === 'tenant';
+          if (restoredTenant || (view.user.mfaEnrollmentRequired === true) !== (latest.current.user?.mfaEnrollmentRequired === true) || JSON.stringify(view.user.roles) !== JSON.stringify(latest.current.user?.roles)) client.clear();
+          verification.current = [view.user.id || view.user._id, view.user.tenantId, view.user.projectId, view.user.roleScope].join(':');
+          if (restoredTenant) localStorage.removeItem('currentProject');
           localStorage.setItem('user', JSON.stringify(view.user));
           setUser(view.user);
+          if (restoredTenant) emitCurrentProjectChange();
           window.dispatchEvent(new Event('management-context-updated'));
           setReady(true);
           setError(false);
@@ -110,6 +114,7 @@ const useAuth = () => {
     setUser,
     getCurrentTenant: readStoredTenant,
     switchTenant,
+    mfaEnrollmentRequired: user?.mfaEnrollmentRequired === true,
     isAuthenticated: ready && verification.current === identity && !!user,
     isLoading: (!ready || verification.current !== identity) && !error,
     authError: error

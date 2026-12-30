@@ -31,6 +31,7 @@ export interface LoginResponse {
 export interface TenantLoginCredentials {
   email: string;
   password: string;
+  mfaCode?: string;
 }
 
 export interface TenantRegisterCredentials {
@@ -55,6 +56,7 @@ export interface TenantLoginResponse {
     tenant: Tenant;
     allTenants: Tenant[];
     roles: string[];
+    mfaEnrollmentRequired?: boolean;
   };
 }
 
@@ -175,13 +177,14 @@ export function useTenantLogin(
           roleScope: "tenant",
           roles,
           allTenants,
+          mfaEnrollmentRequired: data.mfaEnrollmentRequired === true,
         };
         localStorage.setItem("user", JSON.stringify(extendedUser));
         localStorage.setItem("currentTenant", JSON.stringify(tenant));
         setUser(extendedUser);
       }
 
-      const target = location ? `${location.pathname}${location.search}` : "/";
+      const target = data.mfaEnrollmentRequired ? "/account/security" : location ? `${location.pathname}${location.search}` : "/";
       navigate(target);
     },
     onError,
@@ -491,7 +494,7 @@ export function useSwitchBackToTenant(onError?: (error: unknown) => void) {
   const { setUser } = useUserContext();
 
   const queryClient = useQueryClient();
-  const switchBackToTenant = async () => {
+  const switchBackToTenant = async (): Promise<boolean> => {
     // Get the current user and tenant data to reconstruct tenant context
     const currentUserData = localStorage.getItem("user");
     const currentTenantData = localStorage.getItem("currentTenant");
@@ -506,9 +509,10 @@ export function useSwitchBackToTenant(onError?: (error: unknown) => void) {
           tenantId: string;
           user: { id: string };
           roles: string[];
+          mfaEnrollmentRequired?: boolean;
         }>({ path: "/tenant/auth/session" });
         if (localStorage.getItem("user") !== currentUserData ||
-            localStorage.getItem("currentTenant") !== currentTenantData) return;
+            localStorage.getItem("currentTenant") !== currentTenantData) return false;
         if (!session.authenticated || session.tenantId !== currentTenant.id ||
             session.user?.id !== (currentUser.id || currentUser._id) ||
             !Array.isArray(session.roles) || !session.roles.every(role => typeof role === "string")) {
@@ -534,6 +538,7 @@ export function useSwitchBackToTenant(onError?: (error: unknown) => void) {
           roles: session.roles,
           roleScope: "tenant" as const,
           allTenants: currentUser.allTenants || [],
+          mfaEnrollmentRequired: session.mfaEnrollmentRequired === true,
         };
 
         // Update localStorage and user context first
@@ -544,18 +549,21 @@ export function useSwitchBackToTenant(onError?: (error: unknown) => void) {
         emitCurrentProjectChange();
 
         toast.success(t("Switched back to tenant context"));
-        navigate("/projects");
+        await navigate(session.mfaEnrollmentRequired ? "/account/security" : "/projects");
+        return true;
       } catch (parseError) {
         logger.error("Unable to restore tenant workspace:", parseError);
         toast.error(t("Failed to switch back to tenant context"));
         if (onError) onError(parseError);
+        return false;
       }
     } else {
       // If no user or tenant data, something is wrong - redirect to login
       logger.warn("Missing user or tenant data when switching back");
       localStorage.clear();
       setUser(undefined);
-      navigate("/login");
+      await navigate("/login");
+      return false;
     }
   };
 
@@ -566,7 +574,7 @@ export async function switchManagementTenant(tenantId:string){
  const response=await post<{tenantId:string},TenantLoginResponse>({path:'/tenant/auth/switch-tenant',payload:{tenantId}});
  const {user,tenant,roles,allTenants}=response.data;
  if(tenant.id!==tenantId)throw new Error('Tenant switch mismatch');
- const context={...user,_id:user.id,tenantId:tenant.id,tenantName:tenant.name,tenantSlug:tenant.slug,roles,role:roles[0],roleScope:'tenant',allTenants};
+ const context={...user,_id:user.id,tenantId:tenant.id,tenantName:tenant.name,tenantSlug:tenant.slug,roles,role:roles[0],roleScope:'tenant',allTenants,mfaEnrollmentRequired:response.data.mfaEnrollmentRequired===true};
  localStorage.removeItem('currentProject');localStorage.setItem('currentTenant',JSON.stringify(tenant));localStorage.setItem('user',JSON.stringify(context));emitCurrentProjectChange();
  return context;
 }

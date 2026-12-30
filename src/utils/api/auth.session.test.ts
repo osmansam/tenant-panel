@@ -44,9 +44,16 @@ describe("switching back to the tenant workspace", () => {
     vi.mocked(get).mockReset();
   });
 
+  it("reports failure when the stored tenant context is missing", async () => {
+    localStorage.removeItem("currentTenant");
+    expect(await useSwitchBackToTenant().switchBackToTenant()).toBe(false);
+    expect(mocks.navigate).toHaveBeenCalledWith("/login");
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it("restores tenant roles from the tenant session before navigating to Projects", async () => {
     vi.mocked(get).mockResolvedValue({ authenticated: true, user: { id: "user-1" }, tenantId: "tenant-1", roles: ["tenant_admin"] });
-    await useSwitchBackToTenant().switchBackToTenant();
+    expect(await useSwitchBackToTenant().switchBackToTenant()).toBe(true);
     expect(get).toHaveBeenCalledWith({ path: "/tenant/auth/session" });
     expect(mocks.setUser).toHaveBeenCalledWith(expect.objectContaining({ roles: ["tenant_admin"], roleScope: "tenant", projectId: undefined }));
     expect(localStorage.getItem("currentProject")).toBeNull();
@@ -61,7 +68,7 @@ describe("switching back to the tenant workspace", () => {
   ])("preserves the project workspace if the tenant session is invalid or belongs to someone else", async session => {
     vi.mocked(get).mockResolvedValue(session);
     const onError = vi.fn();
-    await useSwitchBackToTenant(onError).switchBackToTenant();
+    expect(await useSwitchBackToTenant(onError).switchBackToTenant()).toBe(false);
     expect(onError).toHaveBeenCalled();
     expect(mocks.setUser).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -72,7 +79,7 @@ describe("switching back to the tenant workspace", () => {
   it("keeps the project workspace when the tenant session request fails", async () => {
     vi.mocked(get).mockRejectedValue(new Error("Network unavailable"));
     const onError = vi.fn();
-    await useSwitchBackToTenant(onError).switchBackToTenant();
+    expect(await useSwitchBackToTenant(onError).switchBackToTenant()).toBe(false);
     expect(onError).toHaveBeenCalled();
     expect(mocks.setUser).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -86,7 +93,7 @@ describe("switching back to the tenant workspace", () => {
     const newerUser = { ...user, projectId: "project-2" };
     localStorage.setItem("user", JSON.stringify(newerUser));
     resolve({ authenticated: true, user: { id: "user-1" }, tenantId: "tenant-1", roles: ["tenant_admin"] });
-    await pending;
+    expect(await pending).toBe(false);
     expect(mocks.setUser).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem("user")!)).toEqual(newerUser);

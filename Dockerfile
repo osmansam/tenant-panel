@@ -19,10 +19,23 @@ ENV VITE_APP_ENV=$VITE_APP_ENV
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     --mount=type=secret,id=sentry_org,env=SENTRY_ORG \
     --mount=type=secret,id=sentry_project,env=SENTRY_PROJECT \
-    yarn build && yarn check:bundle
+    NODE_OPTIONS=--max-old-space-size=4096 yarn build && yarn check:bundle
 
-FROM nginx:1.28-alpine
+# Shared patched nginx runtime, also built as the standalone staging edge target.
+FROM nginx:1.28-alpine AS nginx-runtime
+# Optional vendor modules pin the old core revision. The application uses core
+# HTTP/TLS/proxy features; install Alpine's patched core and retain image layout.
+RUN cp /etc/nginx/nginx.conf /tmp/nginx.conf && \
+    apk del nginx-module-acme nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt && \
+    apk add --no-cache --upgrade nginx && \
+    apk --no-cache upgrade && \
+    mv /tmp/nginx.conf /etc/nginx/nginx.conf && \
+    mkdir -p /etc/nginx/conf.d && \
+    rm -f /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+
+FROM nginx-runtime AS panel
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/api-proxy.conf /etc/nginx/api-proxy.conf
 COPY deploy/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080

@@ -28,6 +28,7 @@ export default function AcceptProjectInvitationPage() {
     [code, setCode] = useState(''),
     [notice, setNotice] = useState(''),
     [joined, setJoined] = useState(false);
+  const [mfaRequired, setMFARequired] = useState(false);
   const initial = useRef<Promise<api.InvitationPreview>>();
   const report = (e: unknown) => {
     const failure = e as {
@@ -41,7 +42,11 @@ export default function AcceptProjectInvitationPage() {
       };
     };
     const code = failure.response?.data?.data?.code;
-    if (code === 'invitation_joined_sign_in_required') {
+    if (code === 'mfa_required' || code === 'mfa_invalid_code') {
+      setMFARequired(true);
+      setMode('existing');
+      setPreview(p => p ? { ...p, stage: 'reauthenticate' } : p);
+    } else if (code === 'invitation_joined_sign_in_required') {
       setJoined(true);
       setPreview(undefined);
     } else if (code === 'invitation_reauthenticate' || code === 'invitation_account_action_required') {
@@ -125,7 +130,7 @@ export default function AcceptProjectInvitationPage() {
                 setCode('');
               });
             }}><Label htmlFor="verification-code">{t('Verification code')}</Label><Input id="verification-code" required autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} /><GenericButton type="submit" disabled={busy}>{t('Verify email')}</GenericButton></form></div> : <div className="space-y-4"><div className="flex gap-2"><GenericButton variant="outline" aria-pressed={mode === 'existing'} className="flex-1 aria-pressed:border-ui-foreground" disabled={busy} onClick={() => setMode('existing')}>{t('Use existing account')}</GenericButton><GenericButton variant="outline" aria-pressed={mode === 'new'} className="flex-1 aria-pressed:border-ui-foreground" disabled={busy} onClick={() => setMode('new')}>{t('Create new account')}</GenericButton></div>
- {(mode || preview.stage === 'reauthenticate') && <InvitationAccountForm key={mode || 'existing'} mode={mode || 'existing'} busy={busy} onSubmit={input => void run(async () => {
+ {(mode || preview.stage === 'reauthenticate') && <InvitationAccountForm key={mode || 'existing'} mode={mode || 'existing'} busy={busy} mfaRequired={mfaRequired} onIdentityChange={() => setMFARequired(false)} onSubmit={input => void run(async () => {
               if (mode === 'new') await accept({
                 mode: 'new',
                 name: input.name,
@@ -133,7 +138,8 @@ export default function AcceptProjectInvitationPage() {
               });else {
                 setPreview(await api.reauthenticateInvitationAccount({
                   email: input.email,
-                  password: input.password
+                  password: input.password,
+                  ...(input.mfaCode ? { mfaCode: input.mfaCode } : {})
                 }));
                 setMode(undefined);
               }

@@ -22,3 +22,21 @@ it('requires explicit account switching for a mismatched signed-in account',asyn
 it('shows an expired link without attempting account creation',async()=>{state.resume.mockRejectedValue({response:{data:{message:'This invitation is no longer available.'}}});show();expect(await screen.findByRole('alert')).toHaveTextContent('no longer available');expect(state.accept).not.toHaveBeenCalled()});
 it('uses the independent verification code from the fragment and clears it',async()=>{window.history.replaceState(null,'','/invitations/accept#verification=independent-code');state.verify.mockResolvedValue({...preview,stage:'ready'});show();await screen.findByRole('button',{name:'Join project'});expect(state.verify).toHaveBeenCalledWith('independent-code');expect(window.location.hash).toBe('');expect(localStorage.length).toBe(0)});
 it('returns an expired ownership proof to account sign-in without password recovery',async()=>{state.resume.mockResolvedValue({...preview,stage:'ready'});state.accept.mockRejectedValue({response:{data:{message:'Sign in again before joining.',data:{code:'invitation_reauthenticate'}}}});show();fireEvent.click(await screen.findByRole('button',{name:'Join project'}));await screen.findByRole('button',{name:'Verify account'});expect(screen.getByText(/Invitations cannot reset passwords/)).toBeInTheDocument()});
+
+it('focuses a required factor above the submit button after a challenge and preserves the account credentials', async () => {
+  state.reauth.mockRejectedValueOnce({response:{status:401,data:{message:'Enter your authenticator code or a recovery code.',data:{code:'mfa_required'}}}}).mockResolvedValue({...preview,stage:'verify_email'});
+  show(); await screen.findByText('Inventory');
+  fireEvent.click(screen.getByRole('button',{name:'Use existing account'}));
+  fireEvent.change(screen.getByLabelText('Email'),{target:{value:'person@example.test'}});
+  fireEvent.change(screen.getByLabelText('Password'),{target:{value:'account-password'}});
+  fireEvent.click(screen.getByRole('button',{name:'Verify account'}));
+  const factor = await screen.findByLabelText('Authenticator or recovery code');
+  await waitFor(() => expect(factor).toHaveFocus());
+  expect(factor).toBeRequired();
+  expect(factor.compareDocumentPosition(screen.getByRole('button',{name:'Verify account'})) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  expect(screen.getByLabelText('Password')).toHaveValue('account-password');
+  fireEvent.change(factor,{target:{value:' 123456 '}});
+  fireEvent.click(screen.getByRole('button',{name:'Verify account'}));
+  await screen.findByRole('button',{name:'Send verification email'});
+  expect(state.reauth).toHaveBeenLastCalledWith({email:'person@example.test',password:'account-password',mfaCode:'123456'});
+});
