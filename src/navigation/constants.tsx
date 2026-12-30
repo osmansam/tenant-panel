@@ -6,6 +6,8 @@ export enum PublicRoutes {
   Login = "/login",
   AcceptInvitation = "/invitations/accept",
   Register = "/register",
+  ForgotPassword = "/forgot-password",
+  ResetPassword = "/reset-password",
   SSOCallback = "/auth/sso/callback",
   GoogleCallback = "/auth/google/callback",
 }
