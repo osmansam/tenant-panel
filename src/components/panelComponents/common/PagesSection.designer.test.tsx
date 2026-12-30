@@ -3,7 +3,7 @@ import { act, render as renderUI, screen, waitFor, within } from "@testing-libra
 import { MemoryRouter } from "react-router-dom";
 const render = (ui: React.ReactNode) => renderUI(ui, { wrapper: MemoryRouter });
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PagesSection } from "./PagesSection";
 
 let mockSubPage: import("../../../utils/api/page").PageModel | undefined;
@@ -13,6 +13,8 @@ let mockError = false;
 const mockRefetch = vi.fn();
 const mockSave = vi.fn();
 let mockRoles=["project_developer"];
+let mockChildren: import("../../../utils/api/page").PageModel[] = [];
+const mockDelete = vi.fn();
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (value: string) => value }),
@@ -30,7 +32,8 @@ vi.mock("../../../utils/api/page", () => ({
     sections: mockSections || [{ columns: 1, gap: 16, cells: [] }],
     filters: [],
     subPage: mockSubPage,
-  }] }),
+  }, ...mockChildren] }),
+  useDeletePage: () => ({ deletePage: vi.fn(), deletePageAsync: mockDelete, isDeleting: false }),
   useUpdatePage: () => ({ updatePage: vi.fn(), updatePageAsync: mockSave, isUpdating: false }),
   useCreatePage: () => ({ createPage: vi.fn(), isCreating: false }),
 }));
@@ -43,6 +46,42 @@ vi.mock("../../PageDesigner/PageNavigatorEditor", () => ({
 vi.mock("../Modals/CreatePageModal", () => ({ CreatePageModal: () => null }));
 vi.mock("../Modals/CreateWithJsonModal", () => ({ CreateWithJsonModal: () => null }));
 vi.mock("../Modals/PageDetailsModal", () => ({ PageDetailsModal: () => null }));
+
+describe("PagesSection page deletion", () => {
+  beforeEach(() => { mockRoles = ["project_admin"]; mockChildren = []; mockDelete.mockReset().mockResolvedValue({}); });
+  afterEach(() => { mockRoles = ["project_developer"]; mockChildren = []; });
+  const open = async () => {
+    render(<PagesSection />);
+    await userEvent.click(screen.getByRole("button", { name: "More options: Happy Friday" }));
+  };
+
+  it("asks first, and stays open when deleting fails", async () => {
+    mockDelete.mockRejectedValueOnce(new Error("Offline"));
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete page" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete this page?" });
+    expect(mockDelete).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete page" }));
+    expect(mockDelete).toHaveBeenCalledWith("page-1");
+    expect(screen.getByRole("dialog", { name: "Delete this page?" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete page" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("does not delete a page that has pages under it", async () => {
+    mockChildren = [{ id: "child", name: "Rewards", parentPageId: "page-1" }];
+    await open();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete page" }));
+    const dialog = screen.getByRole("dialog", { name: "This page cannot be deleted yet" });
+    expect(within(dialog).queryByRole("button", { name: "Delete page" })).toBeNull();
+  });
+
+  it("is only offered to project admins", async () => {
+    mockRoles = ["project_developer"];
+    await open();
+    expect(screen.queryByRole("menuitem", { name: "Delete page" })).toBeNull();
+  });
+});
 
 describe("PagesSection designer workspace", () => {
   it("sends nested request edits through Save Page", async () => {

@@ -887,6 +887,7 @@ export function useDeletePage() {
     deletePage: (id: string) => {
       deleteMutation.mutate(id);
     },
+    deletePageAsync: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
   };
 }
