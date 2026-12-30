@@ -12,6 +12,9 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     extra_hosts: ["api.internal:host-gateway"]
     depends_on: [csp-reports]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
     restart: unless-stopped
   csp-reports:
     build:

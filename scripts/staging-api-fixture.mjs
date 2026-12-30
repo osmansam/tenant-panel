@@ -3,8 +3,18 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const server = createServer((request, response) => {
+  const url = new URL(request.url, 'http://fixture.test');
+  if (/^\/api\/v1\/(?:tenant\/auth\/sso|[^/]+\/[^/]+\/auth\/google)\/callback\/?$/i.test(url.pathname)) {
+    if (url.searchParams.get('fail') === 'true') { request.socket.destroy(); return; }
+    return response.writeHead(302, { location: '/auth/sso/callback' }).end();
+  }
+  if (url.pathname === '/api/v1/smoke/body-size') {
+    let bytes = 0; request.on('data', chunk => { bytes += chunk.length; });
+    request.on('end', () => response.writeHead(200, { 'content-type': 'application/json', 'strict-transport-security': 'max-age=123' }).end(JSON.stringify({ bytes }))); return;
+  }
+  if (url.pathname.startsWith('/api/v1/smoke/logs/')) return response.writeHead(204).end();
   if (request.url !== '/api/v1/smoke/proxy') return response.writeHead(404).end();
-  response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+  response.writeHead(200, { 'content-type': 'application/json', 'strict-transport-security': 'max-age=123' }).end(JSON.stringify({
     proto: request.headers['x-forwarded-proto'],
     cookie: request.headers.cookie,
   }));

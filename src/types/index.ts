@@ -52,6 +52,7 @@ export type User = {
   projectSlug?: string;
   roles?: string[];
   roleScope?: "tenant" | "project";
+  mfaEnrollmentRequired?: boolean;
   allTenants?: Tenant[];
   [key: string]: any;
 };

@@ -22,6 +22,11 @@ const IntegrationsPage = lazy(() => import("../pages/IntegrationsPage"));
 const LocalizationPage = lazy(() => import("../pages/LocalizationPage"));
 const ProjectDomainsPage = lazy(() => import("../pages/ProjectDomainsPage"));
 const TenantBrandingPage = lazy(() => import("../pages/TenantBrandingPage"));
+const TenantSecurityPage = lazy(() => import("../pages/TenantSecurityPage"));
+const TenantSSOPage = lazy(() => import("../pages/TenantSSOPage"));
+const SSOCallbackPage = lazy(() => import("../pages/SSOCallbackPage"));
+const AccountSecurityPage = lazy(() => import("../pages/AccountSecurityPage"));
+const RecordHistoryPage = lazy(() => import("../pages/RecordHistoryPage"));
 const GoogleCallbackHandler = lazy(() => import("../components/auth/GoogleCallbackHandler").then((module) => ({ default: module.GoogleCallbackHandler })));
 import { PrivateRoutes } from "./PrivateRoutes";
 import { Routes as ProtectedRoutes, PublicRoutes } from "./constants";
@@ -40,6 +45,7 @@ const RouterContainer = () => {
     <Routes>
       {/* Public Routes */}
       <Route path={PublicRoutes.AcceptInvitation} element={<AcceptProjectInvitationPage />} />
+      <Route path={PublicRoutes.SSOCallback} element={<SSOCallbackPage />} />
       <Route path={PublicRoutes.Login} element={<LoginPage />} />
       <Route path={PublicRoutes.Register} element={<RegisterPage />} />
       <Route
@@ -49,6 +55,10 @@ const RouterContainer = () => {
 
       {/* Protected Routes */}
       <Route path="/" element={<PrivateRoutes />}>
+        <Route path={ProtectedRoutes.TenantSecurity} element={<TenantSecurityPage />} />
+        <Route path={ProtectedRoutes.CompanySSO} element={<TenantSSOPage />} />
+        <Route path={ProtectedRoutes.AccountSecurity} element={<AccountSecurityPage />} />
+        <Route path={ProtectedRoutes.RecordHistory} element={<RecordHistoryPage />} />
         <Route
           index
           element={<Navigate to={ProtectedRoutes.Dashboard} replace />}

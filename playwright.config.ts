@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // These need their own stack; run them with `yarn test:security-pilot`.
+  testIgnore: '**/security-pilot/**',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

@@ -1,7 +1,8 @@
 import { validateManagementWriteURL, watchScopedManagementWrite } from "../managementWriteGuard";
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { camelCase, isArray, isPlainObject, transform } from "lodash";
 import { logout } from "../auth";
+import { isMFASessionExpired, MANAGEMENT_SESSION_EXPIRED_ERROR_CODE, MANAGEMENT_SESSION_EXPIRED_MESSAGE } from "../mfaErrors";
 
 function toCamelCase(obj: unknown, inWorkflow = false, insideProps = false): unknown {
   if (isArray(obj)) return obj.map((value) => toCamelCase(value, inWorkflow, insideProps));
@@ -28,7 +29,8 @@ function toCamelCase(obj: unknown, inWorkflow = false, insideProps = false): unk
         // and case-sensitive field paths. Only normalize their metadata key.
         const preserveValue =
           (inWorkflow && ["config", "payload", "value"].includes(normalizedKey)) ||
-          (insideProps && normalizedKey === "visualBuilder");
+          (insideProps && normalizedKey === "visualBuilder") ||
+          ["before", "after"].includes(normalizedKey);
         result[normalizedKey] = preserveValue
           ? value
           : toCamelCase(
@@ -64,7 +66,18 @@ function sessionMutation(config: InternalAxiosRequestConfig): boolean {
   if (config.method?.toLowerCase() !== "post") return false;
   const path = new URL(config.url || "", "http://tenant-panel.local").pathname.replace(/^\/api\/v1(?=\/)/, "");
   return /^\/tenant\/auth\/(login|register|refresh|switch-project|switch-tenant|invitations\/accept|google\/callback)$/.test(path) ||
+    /^\/tenant\/auth\/mfa\/(confirm|disable|recovery-codes)\/?$/.test(path) ||
+    /^\/tenant\/auth\/sso\/(start|link|unlink|complete)\/?$/.test(path) ||
     /^\/[^/]+\/[^/]+\/tenant-auth\/refresh$/.test(path);
+}
+
+function managementReauthenticationMutation(config?: InternalAxiosRequestConfig): boolean {
+  if (!["post", "put"].includes(config?.method?.toLowerCase() || "")) return false;
+  try {
+    const path = new URL(config?.url || "", "http://tenant-panel.local").pathname.replace(/^\/api\/v1(?=\/)/, "");
+    if (config?.method?.toLowerCase() === "put") return /^\/tenant\/auth\/security-policy\/?$/.test(path);
+    return /^\/tenant\/auth\/mfa\/(enroll|confirm|disable|recovery-codes)\/?$/.test(path) || /^\/tenant\/auth\/sso\/(link|unlink)\/?$/.test(path);
+  } catch { return false; }
 }
 
 function finishSessionRequest(config?: object) {
@@ -118,7 +131,10 @@ export function selectManagementRefreshPath(requestUrl?: string): string | null 
   // Sign-in, registration, OAuth and logout failures are not expired access
   // sessions. Return those errors to their forms without attempting refresh.
   if (segments[0] === "tenant" && segments[1] === "auth" &&
-      !["session", "me", "switch-project", "switch-tenant"].includes(segments[2])) return null;
+      !["session", "me", "switch-project", "switch-tenant"].includes(segments[2]) &&
+      !(segments[2] === "mfa" && segments.length === 3) &&
+      !(segments[2] === "sso" && segments.length === 4 && ["config", "account"].includes(segments[3])) &&
+      !(segments[2] === "security-policy" && (segments.length === 3 || (segments.length === 4 && segments[3] === "history")))) return null;
   if (segments.length >= 3 && segments[2] === "domains") return `/${encodeURIComponent(segments[0])}/${encodeURIComponent(segments[1])}/tenant-auth/refresh`;
   if (segments[0] === "tenant") return "/tenant/auth/refresh";
   if (segments.length >= 4 && segments[2] === "tenant-auth" && !["refresh", "logout"].includes(segments[3])) return `/${encodeURIComponent(segments[0])}/${encodeURIComponent(segments[1])}/tenant-auth/refresh`;
@@ -162,6 +178,16 @@ axiosClient.interceptors.response.use(
     writeCleanups.delete(error.config);
     finishSessionRequest(error.config);
     const request = error.config;
+    if (!loggingOut && managementReauthenticationMutation(request)) {
+      // A factor-bearing mutation is never replayed, including structured MFA
+      // errors on otherwise refreshable configuration paths.
+      if (isMFASessionExpired(error)) {
+        const expired = AxiosError.from(error, MANAGEMENT_SESSION_EXPIRED_ERROR_CODE, request, error.request, error.response);
+        expired.message = MANAGEMENT_SESSION_EXPIRED_MESSAGE;
+        return Promise.reject(expired);
+      }
+      return Promise.reject(error);
+    }
     if (error?.response?.status === 403 && !/\/(session|me)$/.test(request?.url || "") && !request?.url?.includes("/auth/invitations")) { window.dispatchEvent(new Event("management-access-changed")); }
     const refreshPath = selectManagementRefreshPath(request?.url);
     if (loggingOut || !shouldAttemptManagementRefresh(

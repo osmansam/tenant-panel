@@ -21,3 +21,20 @@ it('acceptance replaces account and both scopes together and clears old caches',
  expect(client.getQueryCache().getAll()).toHaveLength(0);expect(setUser).toHaveBeenCalledWith(expect.objectContaining({tenantId:'t',projectId:'p',roles:['project_viewer'],roleScope:'project'}));
  expect(JSON.parse(localStorage.getItem('currentTenant')!).id).toBe('t');
 });
+
+it('returns an enrollment requirement from the matching live tenant session',async()=>{
+ localStorage.setItem('user',JSON.stringify({id:'u',email:'u@example.test',tenantId:'t',roleScope:'tenant',roles:['tenant_member']}));
+ state.get.mockResolvedValueOnce({data:{authenticated:true,user:{id:'u'},tenantId:'t',roles:['tenant_member'],mfaEnrollmentRequired:true}}).mockResolvedValueOnce({data:{data:{user:{id:'u',email:'u@example.test'}}}});
+ const view=await refreshManagementContext();expect(view.user.mfaEnrollmentRequired).toBe(true);
+});
+it('restores only the matching tenant account when a project requires MFA setup',async()=>{
+ localStorage.setItem('user',JSON.stringify({id:'u',email:'u@example.test',tenantId:'t',projectId:'p',projectSlug:'inventory',tenantSlug:'company',roleScope:'project'}));
+ state.get.mockRejectedValueOnce({response:{status:403,data:{data:{code:'mfa_enrollment_required'}}}}).mockResolvedValueOnce({data:{authenticated:true,user:{id:'u'},tenantId:'t',roles:['tenant_member'],mfaEnrollmentRequired:true}}).mockResolvedValueOnce({data:{data:{user:{id:'u',email:'u@example.test'}}}});
+ const view=await refreshManagementContext();expect(view.user).toMatchObject({roleScope:'tenant',tenantId:'t',mfaEnrollmentRequired:true});expect(view.user.projectId).toBeUndefined();
+ expect(state.get.mock.calls.map(call=>call[0])).toEqual(['/company/inventory/tenant-auth/session','/tenant/auth/session','/tenant/auth/me']);
+});
+it('does not adopt another tenant while recovering from a project MFA requirement',async()=>{
+ localStorage.setItem('user',JSON.stringify({id:'u',email:'u@example.test',tenantId:'t',projectId:'p',projectSlug:'inventory',tenantSlug:'company',roleScope:'project'}));
+ state.get.mockRejectedValueOnce({response:{status:403,data:{data:{code:'mfa_enrollment_required'}}}}).mockResolvedValueOnce({data:{authenticated:true,user:{id:'u'},tenantId:'other',roles:['tenant_owner'],mfaEnrollmentRequired:true}});
+ await expect(refreshManagementContext()).rejects.toThrow('does not match');expect(state.get).toHaveBeenCalledTimes(2);expect(JSON.parse(localStorage.getItem('user')!).tenantId).toBe('t');
+});

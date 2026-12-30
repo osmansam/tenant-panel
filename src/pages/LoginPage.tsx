@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { AuthShell } from "../components/auth/AuthShell";
 import { GoogleCallbackHandler } from "../components/auth/GoogleCallbackHandler";
+import { CompanySSOLogin } from "../components/auth/CompanySSOLogin";
 import { TenantLoginForm } from "../components/auth/TenantLoginForm";
 import { logger } from "../utils/logger";
 
@@ -51,6 +52,7 @@ const LoginPage: React.FC = () => {
       }
     >
       <TenantLoginForm onError={handleError} />
+      <CompanySSOLogin />
 
       <div className="mt-7 border-t border-ui-border/80 pt-5 text-center text-[13px]">
         <span className="text-ui-muted">{t("New to our platform?")}</span>{" "}

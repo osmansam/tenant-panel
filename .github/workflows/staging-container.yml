@@ -39,6 +39,7 @@ jobs:
           done
           node scripts/verify-live-headers.mjs http://127.0.0.1:8080
           node scripts/verify-staging-proxy.mjs http://127.0.0.1:8080
+          node scripts/verify-nginx-logging.mjs http://127.0.0.1:8080
       - name: Show hosting failure logs
         if: failure()
         run: docker compose -f deploy/compose.staging.yml logs

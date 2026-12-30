@@ -3,7 +3,7 @@ import useAuth from "../hooks/useAuth";
 import { PublicRoutes } from "./constants";
 
 export function PrivateRoutes() {
-  const { isAuthenticated, isLoading, authError } = useAuth();
+  const { isAuthenticated, isLoading, authError, mfaEnrollmentRequired } = useAuth();
   const location = useLocation();
 
   if (isLoading) return <div role="status">Checking workspace access…</div>;
@@ -13,6 +13,8 @@ export function PrivateRoutes() {
       <Navigate to={PublicRoutes.Login} state={{ from: location }} replace />
     );
   }
+
+  if (mfaEnrollmentRequired && location.pathname !== "/account/security") return <Navigate to="/account/security" replace />;
 
   return <Outlet />;
 }
