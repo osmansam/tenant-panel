@@ -11,6 +11,8 @@ const AcceptProjectInvitationPage = lazy(() => import("../pages/AcceptProjectInv
 const ProjectMembersPage = lazy(() => import("../pages/ProjectMembersPage"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const LoginPage = lazy(() => import("../pages/LoginPage"));
+const ForgotPasswordPage = lazy(() => import("../pages/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("../pages/ResetPasswordPage"));
 const RegisterPage = lazy(() => import("../pages/RegisterPage"));
 const ProjectsPage = lazy(() => import("../pages/ProjectsPage"));
 const CollectionWorkspace = lazy(() => import("../pages/CollectionWorkspace"));
@@ -35,7 +37,7 @@ const RouterContainer = () => {
   const { t } = useTranslation();
   useEffect(() => {
     const title = systemRoutes.find((route) => route.path === pathname || (route.path === "/collections" && pathname.startsWith("/collections/")))?.name
-      || (pathname === "/login" ? "Sign in" : pathname === "/register" ? "Create account" : "Tenant Panel");
+      || (pathname === "/login" ? "Sign in" : pathname === "/register" ? "Create account" : pathname === "/forgot-password" || pathname === "/reset-password" ? "Reset your password" : "Tenant Panel");
     document.title = `${t(title)} · AutoTable`;
   }, [pathname, t]);
   return (
@@ -46,6 +48,8 @@ const RouterContainer = () => {
       <Route path={PublicRoutes.AcceptInvitation} element={<AcceptProjectInvitationPage />} />
       <Route path={PublicRoutes.SSOCallback} element={<SSOCallbackPage />} />
       <Route path={PublicRoutes.Login} element={<LoginPage />} />
+      <Route path={PublicRoutes.ForgotPassword} element={<ForgotPasswordPage />} />
+      <Route path={PublicRoutes.ResetPassword} element={<ResetPasswordPage />} />
       <Route path={PublicRoutes.Register} element={<RegisterPage />} />
       <Route
         path={PublicRoutes.GoogleCallback}
