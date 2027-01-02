@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: osmansam/autotable-Go
-          ref: ${{ vars.BACKEND_REF || '9d297229a248200040229ac9c7b83de4fc602f6d' }}
+          ref: ${{ vars.BACKEND_REF || '7a1cdfcf83ae58501dd25dd9978cc094d21a5fa1' }}
           token: ${{ secrets.BACKEND_READ_TOKEN || github.token }}
           path: backend
           persist-credentials: false
