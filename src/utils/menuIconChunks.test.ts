@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { expect, it } from "vitest";
-import { createIconGroups } from "../../scripts/menu-icon-chunks";
+import { codeLiteral, createIconGroups } from "../../scripts/menu-icon-chunks";
 
 it("preserves every export exactly once in bounded groups", () => {
   const source = `import { GenIcon } from '../lib/index.mjs';
@@ -14,6 +14,13 @@ export function GiThree(props) { return GenIcon({})(props); };`;
   expect(groups.length).toBeGreaterThan(1);
   expect(groups.flatMap(group => group.names)).toEqual(["GiOne", "GiTwo", "GiThree"]);
   for (const group of groups) expect(Buffer.byteLength(group.code)).toBeLessThanOrEqual(140);
+});
+
+it("escapes characters that are unsafe in generated code without changing the value", () => {
+  const value = ["</script>", "line\u2028separator\u2029"];
+  const literal = codeLiteral(value);
+  expect(literal).not.toMatch(/[<>\u2028\u2029]/);
+  expect(JSON.parse(literal)).toEqual(value);
 });
 
 it("fails loudly when the installed icon format is unsupported", () => {
@@ -38,7 +45,7 @@ it("preserves every icon in every supported installed family", () => {
 
 it("reduces decimal path data while preserving icon trees, export names and props forwarding", () => {
   const data = { tag: "svg", attr: { viewBox: "0 0 512 512", fill: "none", strokeWidth: "1.23456" }, child: [{ tag: "path", attr: { d: "M0.123456 1.987654L2.123456 3.987654", stroke: "currentColor", strokeLinecap: "round" }, child: [] }, { tag: "circle", attr: { cx: "1.23456", r: "2.34567" }, child: [] }] };
-  const source = `export function GiPrecise(props) { return GenIcon(${JSON.stringify(data)})(props); };`;
+  const source = `export function GiPrecise(props) { return GenIcon(${codeLiteral(data)})(props); };`;
   const [group] = createIconGroups(source);
   const result = JSON.parse(group.code.match(/return GenIcon\((.*)\)\(props\)/)![1]);
   expect(group.names).toEqual(["GiPrecise"]);
@@ -62,7 +69,7 @@ it("preserves stroked open paths and zero-length segments", () => {
 });
 
 it.each(["M0 0h.001v.001", "M12 12L12.001 12.001", "M12 12c.001 0 .001 .001 0 0"])("retains subpixel geometry if precision reduction would collapse it: %s", (d) => {
-  const source = `export function SiTiny(props) { return GenIcon(${JSON.stringify({ tag: "svg", attr: {}, child: [{ tag: "path", attr: { d }, child: [] }] })})(props); };`;
+  const source = `export function SiTiny(props) { return GenIcon(${codeLiteral({ tag: "svg", attr: {}, child: [{ tag: "path", attr: { d }, child: [] }] })})(props); };`;
   const [group] = createIconGroups(source);
   expect(JSON.parse(group.code.match(/return GenIcon\((.*)\)\(props\)/)![1]).child[0].attr.d).toBe(d);
 });
