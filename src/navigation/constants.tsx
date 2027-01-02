@@ -29,6 +29,7 @@ export enum Routes {
   Users = "/users",
   Profile = "/profile",
   TenantSecurity = "/settings/security",
+  PlanUsage = "/settings/plan",
   CompanySSO = "/settings/sso",
   AccountSecurity = "/account/security",
 }
@@ -46,6 +47,7 @@ export interface RouteConfig {
 
 // Static/system routes configuration
 export const systemRoutes: RouteConfig[] = [
+ { name: "Plan & usage", path: Routes.PlanUsage, isOnSidebar: true, icon: "MdBarChart", requiredRoles: ["tenant_owner", "tenant_admin", "tenant_billing", "tenant_auditor"] },
  { name: "Workspace security", path: Routes.TenantSecurity, isOnSidebar: true, icon: "MdLock", requiredRoles: ["tenant_owner", "tenant_admin"] },
  { name: "Company SSO", path: Routes.CompanySSO, isOnSidebar: true, icon: "MdLock", requiredRoles: ["tenant_owner", "tenant_admin"] },
   { name: "Account security", path: Routes.AccountSecurity, isOnSidebar: true, icon: "MdLock" },

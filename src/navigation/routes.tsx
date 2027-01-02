@@ -24,6 +24,7 @@ const IntegrationsPage = lazy(() => import("../pages/IntegrationsPage"));
 const LocalizationPage = lazy(() => import("../pages/LocalizationPage"));
 const ProjectDomainsPage = lazy(() => import("../pages/ProjectDomainsPage"));
 const TenantBrandingPage = lazy(() => import("../pages/TenantBrandingPage"));
+const PlanUsagePage = lazy(() => import("../pages/PlanUsagePage"));
 const TenantSecurityPage = lazy(() => import("../pages/TenantSecurityPage"));
 const TenantSSOPage = lazy(() => import("../pages/TenantSSOPage"));
 const SSOCallbackPage = lazy(() => import("../pages/SSOCallbackPage"));
@@ -58,6 +59,7 @@ const RouterContainer = () => {
 
       {/* Protected Routes */}
       <Route path="/" element={<PrivateRoutes />}>
+        <Route path={ProtectedRoutes.PlanUsage} element={<PlanUsagePage />} />
         <Route path={ProtectedRoutes.TenantSecurity} element={<TenantSecurityPage />} />
         <Route path={ProtectedRoutes.CompanySSO} element={<TenantSSOPage />} />
         <Route path={ProtectedRoutes.AccountSecurity} element={<AccountSecurityPage />} />

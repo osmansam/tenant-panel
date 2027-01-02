@@ -287,3 +287,19 @@ test('11 login, projects, pages, designer and members pass accessibility scans',
   await expect(page.getByRole('button', { name: 'Queue invitation', exact: true })).toBeVisible();
   await scan('member-invitation');
 });
+
+test('plan and usage shows measured totals to workspace managers', async ({ page }, testInfo) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Plan & usage', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/plan$/);
+  await expect(page.getByRole('heading', { name: 'Plan & usage', exact: true })).toBeVisible();
+  const projects = page.getByRole('progressbar', { name: 'Projects', exact: true });
+  await expect(projects).toHaveAttribute('aria-valuemax', '3');
+  await expect(page.getByRole('progressbar', { name: 'Records', exact: true })).toHaveAttribute('aria-valuemax', '20000');
+  await page.screenshot({ path: testInfo.outputPath('plan-desktop.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(projects).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('plan-mobile.png') });
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+});

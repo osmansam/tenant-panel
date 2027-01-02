@@ -55,6 +55,7 @@ export const Sidebar = () => {
   const getVisibleRoutes = () => {
     return routes.filter((route) => {
       if (route.path === "/account/security") return true;
+      if (route.path === "/settings/plan") return !isInProject && user?.roleScope === "tenant" && hasManagementPermission(user?.roles, "tenant.projects.read");
       if (route.path === "/settings/security") return !isInProject && user?.roleScope === "tenant" && hasManagementPermission(user?.roles, "tenant.security.read");
       if (route.path === "/domains") return isInProject && hasManagementPermission(user?.roles, "project.domains.read");
       if (route.path === "/members") return isInProject && hasManagementPermission(user?.roles,"project.members.read");
