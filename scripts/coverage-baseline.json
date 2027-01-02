@@ -1,7 +1,7 @@
 {
   "version": 1,
   "measuredAt": "2026-11-19",
-  "reviewedMonth": "2026-12",
+  "reviewedMonth": "2027-01",
   "monthlyIncrease": 2,
   "initial": {
     "lines": 19.271741642678546,
@@ -28,10 +28,10 @@
     }
   },
   "thresholds": {
-    "lines": 23.28,
-    "statements": 23.28,
-    "functions": 57,
-    "branches": 76.24
+    "lines": 25.28,
+    "statements": 25.28,
+    "functions": 59,
+    "branches": 78.24
   },
   "provenance": {
     "command": "corepack yarn vitest run --coverage --maxWorkers=1 --minWorkers=1",
