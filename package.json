@@ -43,11 +43,11 @@
     "@react-three/postprocessing": "^2.19.1",
     "@sentry/react": "^10.26.0",
     "@tanstack/react-query": "^5.90.5",
-    "axios": "^1.11.0",
+    "axios": "^1.22.0",
     "clsx": "2.1.1",
     "date-fns": "^3.6.0",
     "gsap": "^3.15.0",
-    "i18next": "^23.11.5",
+    "i18next": "^26.3.4",
     "i18next-browser-languagedetector": "^8.0.0",
     "lodash": "^4.17.24",
     "matter-js": "^0.20.0",
@@ -58,7 +58,7 @@
     "react-color": "^2.19.3",
     "react-day-picker": "^8.10.1",
     "react-dom": "^18.3.1",
-    "react-i18next": "^14.1.2",
+    "react-i18next": "^17.0.4",
     "react-icons": "^5.2.1",
     "react-input-mask": "^2.0.4",
     "react-router-dom": "^7.9.5",
@@ -112,14 +112,17 @@
     "vitest": "^3.2.6"
   },
   "resolutions": {
-    "glob": "^11.0.0",
+    "glob": "^15.0.21",
     "@modelcontextprotocol/server": "2.4.0",
     "tinypool": "2.2.0",
     "css-select/domutils": "^4.1.2",
     "make-fetch-happen/http-cache-semantics": "^4.3.0",
     "jsdom/parse5": "^8.1.1",
     "node-gyp/tar": "^8.1.5",
-    "node-gyp": "patch:node-gyp@npm%3A12.1.0#~/.yarn/patches/node-gyp-npm-12.1.0-0690767ce9.patch"
+    "node-gyp": "patch:node-gyp@npm%3A12.1.0#~/.yarn/patches/node-gyp-npm-12.1.0-0690767ce9.patch",
+    "@typescript-eslint/typescript-estree/minimatch": "^11.0.8",
+    "css-what": "^8.1.0",
+    "test-exclude/minimatch": "^11.0.8"
   },
   "engines": {
     "node": ">=22.22.0 <23"

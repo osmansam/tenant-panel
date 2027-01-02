@@ -11,6 +11,12 @@ const familyPrefix = "virtual:menu-icon-family/";
 const families = ["ai", "bi", "bs", "cg", "di", "fa", "fc", "fi", "gi", "go", "gr", "hi", "im", "io", "md", "ri", "si", "sl", "tb", "ti"];
 const header = 'import { GenIcon } from "react-icons/lib";\n';
 
+// JSON is not automatically safe inside generated code: escape characters that
+// could close a surrounding script tag or act as a line terminator.
+export function codeLiteral(value: unknown): string {
+  return JSON.stringify(value).replace(/[<>\u2028\u2029]/g, char => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
 // A path containing only moves or zero-length segments must keep its original
 // precision. This protects tiny glyphs from disappearing after rounding.
 function isCollapsedPath(path: string): boolean {
@@ -108,12 +114,12 @@ export function menuIconChunks(): Plugin {
         const id = `${groupPrefix}${family}/${index}`;
         modules.set(id, group.code);
         // Each group shares one loader, so concurrent icons reuse one request.
-        return `[${JSON.stringify(group.names)}, () => import(${JSON.stringify(id)})]`;
+        return `[${codeLiteral(group.names)}, () => import(${codeLiteral(id)})]`;
       }).join(",\n");
       const id = `${familyPrefix}${family}`;
       modules.set(id, `const groups = [${groups}];\nexport default Object.fromEntries(groups.flatMap(([names, load]) => names.map(name => [name, load])));`);
       const prefix = family[0].toUpperCase() + family.slice(1);
-      return `${JSON.stringify(prefix)}: () => import(${JSON.stringify(id)})`;
+      return `${codeLiteral(prefix)}: () => import(${codeLiteral(id)})`;
     }));
     // Only 20 family loaders are eager; tens of thousands of stored icon names
     // remain compatible in family indexes fetched on demand.
